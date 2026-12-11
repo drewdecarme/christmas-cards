@@ -20,9 +20,9 @@
     "db:import": "yarn workspace @christmas-cards/db db:import"
   },
   "devDependencies": {
-    "oxfmt": "^0.82.0",
-    "oxlint": "^1.97.0",
-    "turbo": "^2.11.14"
+    "oxfmt": "0.82.0",
+    "oxlint": "1.97.0",
+    "turbo": "2.11.14"
   },
   "packageManager": "yarn@4.19.0"
 }
