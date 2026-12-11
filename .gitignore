@@ -1,0 +1,19 @@
+node_modules/
+.turbo/
+build/
+dist/
+.react-router/
+.wrangler/
+.dev.vars*
+!.dev.vars.example
+.env*
+!.env.example
+
+# Real household data never goes in git
+data/
+*.csv
+
+.DS_Store
+.yarn/*
+!.yarn/releases
+worker-configuration.d.ts

@@ -1,0 +1,36 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "address-book",
+  "compatibility_date": "2026-12-08",
+  "compatibility_flags": ["nodejs_compat"],
+  "main": "./workers/app.ts",
+  "observability": { "enabled": true },
+  "upload_source_maps": true,
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "address-book",
+      // Replace with the id from `wrangler d1 create address-book` before deploying.
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "../db/migrations"
+    }
+  ],
+  // Cloudflare Email Service. Locally, sends are simulated unless "remote": true.
+  "send_email": [
+    {
+      "name": "EMAIL"
+      // "remote": true
+    }
+  ],
+  "vars": {
+    // Public base URL used to build /confirm links in emails.
+    "APP_URL": "http://localhost:5173",
+    // "log" prints emails instead of sending them. Set to "send" in production.
+    "EMAIL_MODE": "log",
+    "EMAIL_FROM": "",
+    "EMAIL_FROM_NAME": "Drew & Heather",
+    // Cloudflare Access (protects /admin). Leave empty locally.
+    "ACCESS_TEAM_DOMAIN": "",
+    "ACCESS_AUD": ""
+  }
+}

@@ -1,0 +1,5 @@
+# Copy to .dev.vars for local development. Never commit .dev.vars.
+# Smarty US Street API keys (https://www.smarty.com/account/keys, "secret keys").
+# Without them, addresses are saved as "Unverified".
+SMARTY_AUTH_ID=
+SMARTY_AUTH_TOKEN=

@@ -1,0 +1,19 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "trailingComma": "none",
+  "singleQuote": false,
+  "printWidth": 80,
+  "tabWidth": 2,
+  "useTabs": false,
+  "sortPackageJson": false,
+  "ignorePatterns": [
+    "**/worker-configuration.d.ts",
+    "**/.react-router/**",
+    "**/migrations/**"
+  ],
+  "insertFinalNewline": true,
+  "sortImports": {
+    "newlinesBetween": true,
+    "groups": ["builtin", "external", "sibling", "parent", "index", "unknown"]
+  }
+}

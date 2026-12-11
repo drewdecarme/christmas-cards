@@ -1,0 +1,26 @@
+{
+  "name": "address-book",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "typecheck": "turbo run typecheck",
+    "lint": "oxlint",
+    "lint:fix": "oxlint --fix",
+    "format": "oxfmt",
+    "format:check": "oxfmt --check",
+    "db:migration": "yarn workspace @address-book/db db:migration",
+    "db:migrate:local": "yarn workspace @address-book/web db:migrate:local",
+    "db:import": "yarn workspace @address-book/db db:import"
+  },
+  "devDependencies": {
+    "oxfmt": "^0.82.0",
+    "oxlint": "^1.97.0",
+    "turbo": "^2.11.14"
+  },
+  "packageManager": "yarn@4.19.0"
+}
