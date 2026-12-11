@@ -13,8 +13,10 @@ on:
 
 # A new push to a PR cancels the run still going for the old one. Runs on
 # main queue instead, so every merge gets checked (and then deployed).
+# PR runs are grouped by number: when a PR is merged, GitHub reports its
+# "closed" run under main's ref, and it would cancel main's run.
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
