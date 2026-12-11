@@ -6,6 +6,7 @@
 yarn dev                 # web app on http://localhost:5173 (admin at /admin)
 yarn typecheck           # all packages (generates wrangler types first)
 yarn lint && yarn format:check
+yarn test:e2e            # Playwright: starts the app in its `e2e` env on :5199
 
 yarn db:migration <name> # drizzle-kit: write the next D1 migration from schema.ts changes
 yarn db:migrate:local    # apply migrations to the local D1 database
@@ -16,8 +17,8 @@ yarn db:import "<csv>" [--replace] [--remote]   # load the master list CSV
 
 ```
 packages/
-  db/   @address-book/db   Drizzle schema (src/schema.ts), D1 migrations, createDb(), import script
-  web/  @address-book/web  React Router 8 app on Cloudflare Workers (owns wrangler.jsonc + D1 binding)
+  db/   @christmas-cards/db   Drizzle schema (src/schema.ts), D1 migrations, createDb(), import script
+  web/  @christmas-cards/web  React Router 8 app on Cloudflare Workers (owns wrangler.jsonc + D1 binding)
 ```
 
 - `workers/app.ts` creates a Drizzle client per request and puts it, plus
@@ -30,7 +31,17 @@ packages/
   retires the previous current address of the same `homeType`.
 - `mailingAddress()` picks the current Home address, else the first current one.
 
+- End-to-end tests live in `packages/e2e` and run against the `e2e` wrangler
+  environment (own local D1; `SMARTY_URL` points at the stand-in server in
+  `packages/e2e/fake-smarty.ts`, which Playwright starts). Tests
+  seed and inspect that database directly through wrangler's `getPlatformProxy`
+  and `@christmas-cards/db` (`packages/e2e/tests/seed.ts`, `fixtures.ts`).
+
 ## Rules
+
+- No test-only routes or endpoints in the app (no reset/seed/inspect over
+  HTTP, even behind a flag). Test setup and teardown go straight to the
+  database from `packages/e2e`.
 
 - Schema changes: edit `packages/db/src/schema.ts`, run `yarn db:migration <name>`
   (drizzle-kit generate), then `yarn db:migrate:local`. Never edit applied migrations.
@@ -39,5 +50,12 @@ packages/
 - Use the relational API (`db.query.households.findMany({ with })`) for reads and
   the query builder for writes; upserts use `onConflictDoUpdate`.
 - Household data is private: never commit CSVs, `data/`, `.dev.vars` or `.wrangler/`.
-- Don't deploy, create Cloudflare resources, run `--remote` commands or set
-  `EMAIL_MODE=send` without asking.
+  The one exception is `packages/web/.dev.vars.e2e`, which holds placeholders
+  only (never real values) so e2e tests never read a personal `.dev.vars`.
+- Don't deploy, create Cloudflare resources or run `--remote` commands without
+  asking. Never add `"remote": true` to the `EMAIL` binding: local runs rely on
+  Wrangler simulating it so no real email is sent.
+- No test modes or fakes inside the app. Test doubles live in `packages/e2e`
+  and the app is pointed at them by configuration (e.g. `SMARTY_URL`).
+- Every email goes through `sendConfirmEmail()`: outbox row (Pending) → `EMAIL`
+  binding → Sent/Failed. No environment switches for email.

@@ -6,7 +6,7 @@ import {
   households,
   sendDecisions,
   type SendDecision
-} from "@address-book/db";
+} from "@christmas-cards/db";
 import { useEffect, useRef } from "react";
 import {
   Form,
@@ -65,7 +65,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   const q = (url.searchParams.get("q") ?? "").trim().toLowerCase();
 
   const all = await db.query.households.findMany({
-    orderBy: asc(households.id),
+    orderBy: asc(households.cardName),
     with: {
       addresses: { where: eq(addresses.isCurrent, true) },
       requests: { where: eq(confirmationRequests.year, year) },
@@ -224,10 +224,11 @@ export default function Households({ loaderData }: Route.ComponentProps) {
                       <span>
                         <span className="name">{r.cardName}</span>
                         <span className="muted small">
-                          {r.id}
-                          {r.contactOf && ` · ${r.contactOf}`}
+                          {r.contactOf}
                           {!r.lastName && (
-                            <span className="warn"> · no last name</span>
+                            <span className="warn">
+                              {r.contactOf && " · "}no last name
+                            </span>
                           )}
                         </span>
                       </span>
@@ -331,7 +332,9 @@ function SendCheckbox({ year, row }: { year: number; row: Row }) {
       onChange={(e) =>
         fetcher.submit(
           { id: row.id, decision: e.currentTarget.checked ? "Send" : "Skip" },
-          { method: "post", action: "/admin/send-decisions" }
+          // flushSync: render the pending state in this event, or React
+          // resets the controlled checkbox before the transition lands.
+          { method: "post", action: "/admin/send-decisions", flushSync: true }
         )
       }
     />
@@ -364,7 +367,8 @@ function SendAllCheckbox({ year, rows }: { year: number; rows: Row[] }) {
         for (const r of open) form.append("id", r.id);
         fetcher.submit(form, {
           method: "post",
-          action: "/admin/send-decisions"
+          action: "/admin/send-decisions",
+          flushSync: true
         });
       }}
     />

@@ -70,7 +70,7 @@ function parseCsv(text: string): Record<string, string>[] {
 // the user ran the command.
 const csvFile = path.resolve(process.env.INIT_CWD ?? process.cwd(), csvPath);
 const rows = parseCsv(readFileSync(csvFile, "utf8").replace(/^﻿/, ""));
-for (const col of ["household_id", "card_name", "address_line_1"]) {
+for (const col of ["card_name", "address_line_1"]) {
   if (!(col in (rows[0] ?? {}))) {
     console.error(`CSV is missing the "${col}" column.`);
     process.exit(1);
@@ -107,7 +107,7 @@ function cardSent(value: string): { sent: boolean; note?: string } {
 }
 
 // Rows with the same card name + contact are one household with several
-// addresses (e.g. a home and two vacation homes). Keep the first row's id.
+// addresses (e.g. a home and two vacation homes).
 const households = new Map<string, Record<string, string>[]>();
 for (const r of rows) {
   const key = `${r.card_name}|${r.contact_of}`;
@@ -139,10 +139,12 @@ for (const group of households.values()) {
     .filter((n) => !/^Listed at \d+ addresses/.test(n))
     .join("\n");
   const confirmedYear = Number(first.address_confirmed_year) || null;
+  // Households get a UUID; the sheet's household_id column, if any, is ignored.
+  const householdId = randomUUID();
 
   statements.push(
     insert("households", {
-      id: first.household_id,
+      id: householdId,
       card_name: first.card_name,
       contact_of: first.contact_of,
       relationship: first.relationship,
@@ -174,7 +176,7 @@ for (const group of households.values()) {
     statements.push(
       insert("addresses", {
         id: randomUUID(),
-        household_id: first.household_id,
+        household_id: householdId,
         line1: r.address_line_1,
         line2: r.address_line_2,
         city: r.city,
@@ -200,7 +202,7 @@ for (const group of households.values()) {
     const { sent, note } = cardSent(first[`sent_${year}`] ?? "");
     if (sent) {
       statements.push(
-        insert("cards_sent", { household_id: first.household_id, year, note })
+        insert("cards_sent", { household_id: householdId, year, note })
       );
     }
   }

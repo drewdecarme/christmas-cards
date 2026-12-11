@@ -1,5 +1,5 @@
 {
-  "name": "@address-book/db",
+  "name": "@christmas-cards/db",
   "private": true,
   "type": "module",
   "exports": {

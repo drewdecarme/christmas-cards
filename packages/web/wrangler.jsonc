@@ -1,36 +1,127 @@
 {
   "$schema": "../../node_modules/wrangler/config-schema.json",
-  "name": "address-book",
+
+  // ========================================================================
+  // PRODUCTION: https://christmas-cards.drewdecarme.com
+  //
+  // The top level is what `wrangler deploy` ships. `yarn dev` runs it too,
+  // safely: locally, Wrangler simulates the email binding (nothing is
+  // delivered), uses a local copy of the database, and the admin's Access
+  // check is skipped by the dev build (app/lib/auth.server.ts).
+  // ========================================================================
+  "name": "christmas-cards",
   "compatibility_date": "2026-12-08",
   "compatibility_flags": ["nodejs_compat"],
   "main": "./workers/app.ts",
   "observability": { "enabled": true },
   "upload_source_maps": true,
+
+  // The app's address. `previews_enabled` also serves each pull request's
+  // Preview at pr-<n>.christmas-cards.drewdecarme.com; Cloudflare creates the
+  // DNS records and the wildcard certificate on deploy.
+  "routes": [
+    {
+      "pattern": "christmas-cards.drewdecarme.com",
+      "custom_domain": true,
+      "previews_enabled": true
+    }
+  ],
+
   "d1_databases": [
     {
       "binding": "DB",
-      "database_name": "address-book",
-      // Replace with the id from `wrangler d1 create address-book` before deploying.
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_name": "christmas-cards",
+      "database_id": "a4e79f3e-5b99-48ed-a2eb-a468f22b4a5e",
       "migrations_dir": "../db/migrations"
     }
   ],
-  // Cloudflare Email Service. Locally, sends are simulated unless "remote": true.
-  "send_email": [
-    {
-      "name": "EMAIL"
-      // "remote": true
-    }
-  ],
+
+  // Cloudflare Email Service. Never add "remote": true here: local runs
+  // would send real email.
+  "send_email": [{ "name": "EMAIL" }],
+
+  // Secrets: .dev.vars locally, `wrangler secret put` deployed. Once this list
+  // exists, local runs load only the .dev.vars keys named here, and a deploy
+  // fails if any is missing on the Worker. EMAIL_REPLY_TO is where replies go
+  // (a personal address, so not in this public repo).
+  "secrets": {
+    "required": ["EMAIL_REPLY_TO", "SMARTY_AUTH_ID", "SMARTY_AUTH_TOKEN"]
+  },
+
   "vars": {
-    // Public base URL used to build /confirm links in emails.
-    "APP_URL": "http://localhost:5173",
-    // "log" prints emails instead of sending them. Set to "send" in production.
-    "EMAIL_MODE": "log",
-    "EMAIL_FROM": "",
-    "EMAIL_FROM_NAME": "Drew & Heather",
-    // Cloudflare Access (protects /admin). Leave empty locally.
-    "ACCESS_TEAM_DOMAIN": "",
-    "ACCESS_AUD": ""
+    "EMAIL_FROM": "nice-list@christmas-cards.drewdecarme.com",
+    "EMAIL_FROM_NAME": "Drew DeCarme & Heather Turano",
+    // Cloudflare Access, which protects /admin: the team domain and the admin
+    // application's AUD tag. Not secret; logins are verified against the
+    // team's public keys. Deployed, the admin refuses every request if unset.
+    "ACCESS_TEAM_DOMAIN": "drewdecarme.cloudflareaccess.com",
+    "ACCESS_AUD": "c07b0252e3ff9158ddbbe2ec095085b73c3b9bd5599477230b7bdd8a13a6d9e9",
+    // Where address checks go (the Smarty US Street API).
+    "SMARTY_URL": "https://us-street.api.smarty.com"
+  },
+
+  // ========================================================================
+  // PREVIEWS: https://pr-<n>.christmas-cards.drewdecarme.com
+  //
+  // One per pull request (`wrangler preview --name pr-<n>`). Previews inherit
+  // nothing from production. Each gets its own database,
+  // christmas-cards-pr-<n>, never production's: CI creates and migrates it and
+  // fills in its id after the build (scripts/preview-db.ts), and deletes it
+  // when the PR closes. The placeholder below is never deployed.
+  // ========================================================================
+  "previews": {
+    "d1_databases": [
+      {
+        "binding": "DB",
+        "database_name": "christmas-cards-pr",
+        "database_id": "00000000-0000-0000-0000-000000000000",
+        "migrations_dir": "../db/migrations"
+      }
+    ],
+    "send_email": [{ "name": "EMAIL" }],
+    "vars": {
+      "EMAIL_FROM": "nice-list@christmas-cards.drewdecarme.com",
+      "EMAIL_FROM_NAME": "Drew DeCarme & Heather Turano",
+      "ACCESS_TEAM_DOMAIN": "drewdecarme.cloudflareaccess.com",
+      "ACCESS_AUD": "899a7b06f14859055ef9c10cb049928c334ff5976c80a3c98ac33ef313a2cef3",
+      // Real Smarty; its keys are preview secrets
+      // (`wrangler preview base-config secret put SMARTY_AUTH_ID`, ..._TOKEN).
+      "SMARTY_URL": "https://us-street.api.smarty.com"
+    }
+  },
+
+  "env": {
+    // ======================================================================
+    // E2E: local Playwright tests (`CLOUDFLARE_ENV=e2e`, port 5199)
+    //
+    // Never deployed. Its own local database, which packages/e2e seeds
+    // directly, so your dev data is never touched.
+    // ======================================================================
+    "e2e": {
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "christmas-cards-e2e",
+          "database_id": "00000000-0000-0000-0000-0000000000e2",
+          "migrations_dir": "../db/migrations"
+        }
+      ],
+      "send_email": [{ "name": "EMAIL" }],
+      // Never deployed, so no custom domain (don't inherit production's).
+      "routes": [],
+      // Placeholder values come from the committed .dev.vars.e2e, never from
+      // your personal .dev.vars.
+      "secrets": {
+        "required": ["EMAIL_REPLY_TO", "SMARTY_AUTH_ID", "SMARTY_AUTH_TOKEN"]
+      },
+      "vars": {
+        "EMAIL_FROM": "cards@example.test",
+        "EMAIL_FROM_NAME": "Drew DeCarme & Heather Turano",
+        "ACCESS_TEAM_DOMAIN": "",
+        "ACCESS_AUD": "",
+        // The stand-in Smarty server Playwright starts (packages/e2e/fake-smarty.ts).
+        "SMARTY_URL": "http://localhost:5198"
+      }
+    }
   }
 }

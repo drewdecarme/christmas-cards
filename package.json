@@ -1,5 +1,5 @@
 {
-  "name": "address-book",
+  "name": "christmas-cards",
   "private": true,
   "type": "module",
   "workspaces": [
@@ -9,13 +9,14 @@
     "dev": "turbo run dev",
     "build": "turbo run build",
     "typecheck": "turbo run typecheck",
+    "test:e2e": "yarn workspace @christmas-cards/e2e test",
     "lint": "oxlint",
     "lint:fix": "oxlint --fix",
     "format": "oxfmt",
     "format:check": "oxfmt --check",
-    "db:migration": "yarn workspace @address-book/db db:migration",
-    "db:migrate:local": "yarn workspace @address-book/web db:migrate:local",
-    "db:import": "yarn workspace @address-book/db db:import"
+    "db:migration": "yarn workspace @christmas-cards/db db:migration",
+    "db:migrate:local": "yarn workspace @christmas-cards/web db:migrate:local",
+    "db:import": "yarn workspace @christmas-cards/db db:import"
   },
   "devDependencies": {
     "oxfmt": "^0.82.0",

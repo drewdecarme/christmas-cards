@@ -1,4 +1,4 @@
-import { createDb } from "@address-book/db";
+import { createDb } from "@christmas-cards/db";
 import { createRequestHandler, RouterContextProvider } from "react-router";
 
 import { cloudflareContext, dbContext } from "../app/lib/context";

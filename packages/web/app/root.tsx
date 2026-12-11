@@ -10,7 +10,7 @@ import {
 import type { Route } from "./+types/root";
 import "./styles.css";
 
-export const meta: Route.MetaFunction = () => [{ title: "Address Book" }];
+export const meta: Route.MetaFunction = () => [{ title: "Christmas Cards" }];
 
 export function Layout({ children }: { children: React.ReactNode }) {
   return (

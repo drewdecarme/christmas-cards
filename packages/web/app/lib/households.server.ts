@@ -11,7 +11,7 @@ import {
   type Db,
   type HomeType,
   type SendDecision
-} from "@address-book/db";
+} from "@christmas-cards/db";
 
 import type { VerifiedAddress } from "./smarty.server";
 

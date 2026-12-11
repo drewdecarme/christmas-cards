@@ -26,12 +26,17 @@ export const addressSources = [
 export const confirmationResponses = ["Confirmed", "Updated"] as const;
 /** Whether a household gets a card in a given year. */
 export const sendDecisionValues = ["Send", "Skip"] as const;
+export const emailKinds = ["request", "reminder"] as const;
+/** Pending: written, not yet handed off. Sent: accepted by Email Service. */
+export const emailStatuses = ["Pending", "Sent", "Failed"] as const;
 
 export type HouseholdStatus = (typeof householdStatuses)[number];
 export type HomeType = (typeof homeTypes)[number];
 export type AddressSource = (typeof addressSources)[number];
 export type ConfirmationResponse = (typeof confirmationResponses)[number];
 export type SendDecision = (typeof sendDecisionValues)[number];
+export type EmailKind = (typeof emailKinds)[number];
+export type EmailStatus = (typeof emailStatuses)[number];
 
 const id = () =>
   text()
@@ -40,8 +45,7 @@ const id = () =>
 const timestamp = () => integer({ mode: "timestamp_ms" });
 
 export const households = sqliteTable("households", {
-  /** Stable id carried over from the spreadsheet, e.g. "H001". */
-  id: text().primaryKey(),
+  id: id(),
   /** Name exactly as printed on the card / label. */
   cardName: text().notNull(),
   /** Whose contact this is (Drew or Heather). */
@@ -157,6 +161,30 @@ export const sendDecisions = sqliteTable(
       .$defaultFn(() => new Date())
   },
   (t) => [primaryKey({ columns: [t.householdId, t.year] })]
+);
+
+/** Every confirmation email the app sent or tried to send, newest last. */
+export const outbox = sqliteTable(
+  "outbox",
+  {
+    id: id(),
+    householdId: text().references(() => households.id, {
+      onDelete: "set null"
+    }),
+    to: text().notNull(),
+    kind: text({ enum: emailKinds }).notNull(),
+    subject: text().notNull(),
+    text: text().notNull(),
+    html: text().notNull(),
+    status: text({ enum: emailStatuses }).notNull(),
+    error: text(),
+    /** When Email Service accepted it. */
+    sentAt: timestamp(),
+    createdAt: timestamp()
+      .notNull()
+      .$defaultFn(() => new Date())
+  },
+  (t) => [index("outbox_to_idx").on(t.to)]
 );
 
 export const householdsRelations = relations(households, ({ many }) => ({

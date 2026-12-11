@@ -7,7 +7,7 @@ import { requireAdmin } from "~/lib/auth.server";
 export const middleware: Route.MiddlewareFunction[] = [requireAdmin];
 
 export const meta: Route.MetaFunction = () => [
-  { title: "Address Book · Admin" }
+  { title: "Christmas Cards · Admin" }
 ];
 
 export default function AdminLayout() {
@@ -19,7 +19,7 @@ export default function AdminLayout() {
       <aside className="sidebar">
         <div className="brand">
           <span className="brand-mark">✉</span>
-          Address Book
+          Christmas Cards
         </div>
         <p className="nav-label">Holiday cards</p>
         <nav>

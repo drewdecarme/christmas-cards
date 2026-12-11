@@ -5,39 +5,6 @@ __metadata:
   version: 10
   cacheKey: 10c0
 
-"@address-book/db@workspace:*, @address-book/db@workspace:packages/db":
-  version: 0.0.0-use.local
-  resolution: "@address-book/db@workspace:packages/db"
-  dependencies:
-    "@cloudflare/workers-types": "npm:^5.20261209.1"
-    "@types/node": "npm:^26.6.11"
-    drizzle-kit: "npm:^0.31.11"
-    drizzle-orm: "npm:^0.45.4"
-    typescript: "npm:^7.0.2"
-  languageName: unknown
-  linkType: soft
-
-"@address-book/web@workspace:packages/web":
-  version: 0.0.0-use.local
-  resolution: "@address-book/web@workspace:packages/web"
-  dependencies:
-    "@address-book/db": "workspace:*"
-    "@cloudflare/vite-plugin": "npm:^1.72.1"
-    "@react-router/dev": "npm:^8.5.4"
-    "@types/node": "npm:^26.6.11"
-    "@types/react": "npm:^19.3.0"
-    "@types/react-dom": "npm:^19.3.0"
-    isbot: "npm:^5.2.5"
-    jose: "npm:^6.1.0"
-    react: "npm:^19.3.1"
-    react-dom: "npm:^19.3.1"
-    react-router: "npm:^8.5.4"
-    typescript: "npm:^7.0.2"
-    vite: "npm:^8.4.2"
-    wrangler: "npm:^4.173.1"
-  languageName: unknown
-  linkType: soft
-
 "@babel/code-frame@npm:^7.29.17":
   version: 7.29.17
   resolution: "@babel/code-frame@npm:7.29.17"
@@ -212,6 +179,52 @@ __metadata:
   checksum: 10c0/4511d53b4533a22f1f31fb936f92009037b8b9449e0e7437d7970c3c18a4402f3e9be5af0625dc128d2e832f386eb624593edeb89813fdc1f4df7bf535f10656
   languageName: node
   linkType: hard
+
+"@christmas-cards/db@workspace:*, @christmas-cards/db@workspace:packages/db":
+  version: 0.0.0-use.local
+  resolution: "@christmas-cards/db@workspace:packages/db"
+  dependencies:
+    "@cloudflare/workers-types": "npm:^5.20261209.1"
+    "@types/node": "npm:^26.6.11"
+    drizzle-kit: "npm:^0.31.11"
+    drizzle-orm: "npm:^0.45.4"
+    typescript: "npm:^7.0.2"
+  languageName: unknown
+  linkType: soft
+
+"@christmas-cards/e2e@workspace:packages/e2e":
+  version: 0.0.0-use.local
+  resolution: "@christmas-cards/e2e@workspace:packages/e2e"
+  dependencies:
+    "@christmas-cards/db": "workspace:*"
+    "@cloudflare/workers-types": "npm:^5.20261209.1"
+    "@playwright/test": "npm:^1.66.0"
+    "@types/node": "npm:^26.6.11"
+    typescript: "npm:^7.0.2"
+    wrangler: "npm:^4.173.1"
+  languageName: unknown
+  linkType: soft
+
+"@christmas-cards/web@workspace:packages/web":
+  version: 0.0.0-use.local
+  resolution: "@christmas-cards/web@workspace:packages/web"
+  dependencies:
+    "@christmas-cards/db": "workspace:*"
+    "@cloudflare/vite-plugin": "npm:^1.72.1"
+    "@react-router/dev": "npm:^8.5.4"
+    "@types/node": "npm:^26.6.11"
+    "@types/react": "npm:^19.3.0"
+    "@types/react-dom": "npm:^19.3.0"
+    isbot: "npm:^5.2.5"
+    jose: "npm:^6.1.0"
+    react: "npm:^19.3.1"
+    react-dom: "npm:^19.3.1"
+    react-router: "npm:^8.5.4"
+    typescript: "npm:^7.0.2"
+    vite: "npm:^8.4.2"
+    wrangler: "npm:^4.173.1"
+  languageName: unknown
+  linkType: soft
 
 "@cloudflare/kv-asset-handler@npm:0.5.1":
   version: 0.5.1
@@ -1502,6 +1515,17 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@playwright/test@npm:^1.66.0":
+  version: 1.66.0
+  resolution: "@playwright/test@npm:1.66.0"
+  dependencies:
+    playwright: "npm:1.66.0"
+  bin:
+    playwright: cli.js
+  checksum: 10c0/506a1a4d4edced164783399aa92238cd71bca78ad8d420f29c2cdb4708ca670709e87f3ba31902fb9fc018060170d3fb0afc3e809531295cbdb92812ad853433
+  languageName: node
+  linkType: hard
+
 "@poppinss/colors@npm:^4.1.5":
   version: 4.1.6
   resolution: "@poppinss/colors@npm:4.1.6"
@@ -2015,16 +2039,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"address-book@workspace:.":
-  version: 0.0.0-use.local
-  resolution: "address-book@workspace:."
-  dependencies:
-    oxfmt: "npm:^0.82.0"
-    oxlint: "npm:^1.97.0"
-    turbo: "npm:^2.11.14"
-  languageName: unknown
-  linkType: soft
-
 "agentkeepalive@npm:^4.2.1":
   version: 4.6.0
   resolution: "agentkeepalive@npm:4.6.0"
@@ -2130,6 +2144,16 @@ __metadata:
   checksum: 10c0/42fc907cb2a7ff5c9e220f84dae75380a77997f851c2a5e7865a2cf9ae45dd407a23557208cdcdbf3ac8c93341135a1748e4c48c31855f3bfa095e5159b6bdec
   languageName: node
   linkType: hard
+
+"christmas-cards@workspace:.":
+  version: 0.0.0-use.local
+  resolution: "christmas-cards@workspace:."
+  dependencies:
+    oxfmt: "npm:^0.82.0"
+    oxlint: "npm:^1.97.0"
+    turbo: "npm:^2.11.14"
+  languageName: unknown
+  linkType: soft
 
 "cloudflare@npm:5.2.0":
   version: 5.2.0
@@ -3422,6 +3446,26 @@ __metadata:
     exsolve: "npm:^1.1.3"
     pathe: "npm:^2.0.3"
   checksum: 10c0/80782725a4bf5eae540375a811911875a54ecd3f42d4a8fdc404de1d1693404187a00801c8719ee69b8c33f8a28339eeebd973dbb87a27a24c8d6089452538a6
+  languageName: node
+  linkType: hard
+
+"playwright-core@npm:1.66.0":
+  version: 1.66.0
+  resolution: "playwright-core@npm:1.66.0"
+  bin:
+    playwright-core: cli.js
+  checksum: 10c0/10db7b6261ce140aed0be988c7d461e7c07b3d280f3a1c8b2c08c9fc8adb95ac3b4a211c6a43be1b84f2f373c9fff6a7d43c7df90dd08ae60dc2bdef99a1af5d
+  languageName: node
+  linkType: hard
+
+"playwright@npm:1.66.0":
+  version: 1.66.0
+  resolution: "playwright@npm:1.66.0"
+  dependencies:
+    playwright-core: "npm:1.66.0"
+  bin:
+    playwright: cli.js
+  checksum: 10c0/5d1747bb6f1a51cd0b684ee2f9cdd78c4146e166a9e2619066c66b14fbfc76d15faa4bd744c02ca16a3a9d4e4c39c1541e1d6cc84c37116dbaf25d6c68678932
   languageName: node
   linkType: hard
 

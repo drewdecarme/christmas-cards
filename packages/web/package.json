@@ -1,5 +1,5 @@
 {
-  "name": "@address-book/web",
+  "name": "@christmas-cards/web",
   "private": true,
   "type": "module",
   "scripts": {
@@ -10,10 +10,12 @@
     "cf-typegen": "wrangler types --strict-vars=false --env-file .dev.vars.example",
     "db:migrate:local": "wrangler d1 migrations apply DB --local",
     "db:migrate:remote": "wrangler d1 migrations apply DB --remote",
+    "db:migrate:e2e": "wrangler d1 migrations apply DB --local --env e2e",
+    "dev:e2e": "CLOUDFLARE_ENV=e2e react-router dev --port 5199 --strictPort",
     "postinstall": "yarn cf-typegen"
   },
   "dependencies": {
-    "@address-book/db": "workspace:*",
+    "@christmas-cards/db": "workspace:*",
     "isbot": "^5.2.5",
     "jose": "^6.1.0",
     "react": "^19.3.1",

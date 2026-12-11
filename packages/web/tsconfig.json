@@ -3,6 +3,7 @@
     ".react-router/types/**/*",
     "app/**/*",
     "workers/**/*",
+    "scripts/**/*",
     "worker-configuration.d.ts",
     "vite.config.ts",
     "react-router.config.ts"

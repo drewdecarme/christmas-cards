@@ -6,7 +6,7 @@ import {
   households,
   inArray,
   sendDecisions
-} from "@address-book/db";
+} from "@christmas-cards/db";
 import { Form, Link, useNavigation } from "react-router";
 
 import type { Route } from "./+types/send";
@@ -22,7 +22,7 @@ async function audience(context: Route.LoaderArgs["context"]) {
   const year = currentYear();
   const candidates = await db.query.households.findMany({
     where: inArray(households.status, ["Active", "NeedsAddress"]),
-    orderBy: asc(households.id),
+    orderBy: asc(households.cardName),
     with: {
       addresses: { where: eq(addresses.isCurrent, true) },
       requests: { where: eq(confirmationRequests.year, year) },
@@ -55,11 +55,9 @@ const summary = (h: {
 });
 
 export async function loader({ context }: Route.LoaderArgs) {
-  const { env } = context.get(cloudflareContext);
   const { year, toAsk, toRemind, noEmail } = await audience(context);
   return {
     year,
-    mode: env.EMAIL_MODE === "send" ? "send" : "log",
     toAsk: toAsk.map(summary),
     toRemind: toRemind.map(summary),
     noEmail: noEmail.map(summary)
@@ -81,7 +79,10 @@ export async function action({ request, context }: Route.ActionArgs) {
   for (const h of list) {
     const outcome = await sendConfirmEmail(
       env,
+      db,
+      new URL(request.url).origin,
       {
+        householdId: h.id,
         cardName: h.cardName,
         email: h.email!,
         confirmToken: h.confirmToken,
@@ -89,7 +90,7 @@ export async function action({ request, context }: Route.ActionArgs) {
       },
       kind
     );
-    if (outcome.ok && !outcome.logged) {
+    if (outcome.ok) {
       const now = new Date();
       await upsertRequest(
         db,
@@ -101,11 +102,7 @@ export async function action({ request, context }: Route.ActionArgs) {
     results.push({
       cardName: h.cardName,
       email: h.email!,
-      outcome: outcome.ok
-        ? outcome.logged
-          ? "Logged (not sent)"
-          : "Sent"
-        : `Failed: ${outcome.error}`
+      outcome: outcome.ok ? "Sent" : `Failed: ${outcome.error}`
     });
   }
   return { kind, results };
@@ -115,23 +112,17 @@ export default function SendPage({
   loaderData,
   actionData
 }: Route.ComponentProps) {
-  const { year, mode, toAsk, toRemind, noEmail } = loaderData;
+  const { year, toAsk, toRemind, noEmail } = loaderData;
   const busy = useNavigation().state !== "idle";
 
   return (
     <main className="send">
       <h1>Confirmation emails for {year}</h1>
-      {mode === "log" ? (
-        <p className="note">
-          Email mode is <strong>log</strong>: emails are printed to the server
-          log and nothing is sent or recorded. Set <code>EMAIL_MODE</code> to{" "}
-          <code>send</code> to send for real.
-        </p>
-      ) : (
-        <p className="note warn">
-          Email mode is <strong>send</strong>: these go to real inboxes.
-        </p>
-      )}
+      <p className="note">
+        Emails go to real inboxes through Cloudflare Email Service, and each one
+        is kept in the outbox. When the app runs on your computer, Wrangler only
+        pretends to send them.
+      </p>
 
       {actionData && "error" in actionData && (
         <p className="error">{actionData.error}</p>
