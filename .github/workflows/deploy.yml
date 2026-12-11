@@ -1,0 +1,62 @@
+name: Deploy production
+
+# Runs after CI passes on main (that is, after a merge), on exactly the commit
+# CI checked. "Run workflow" on the Actions tab redeploys main by hand.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+# One deploy at a time, and never cancelled halfway.
+concurrency:
+  group: production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  WRANGLER_SEND_METRICS: "false"
+
+jobs:
+  deploy:
+    name: Deploy production
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: production
+      url: https://christmas-cards.drewdecarme.com
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - uses: ./.github/actions/setup
+        with:
+          browsers: "true"
+
+      # Before the deploy, so the new code finds its tables. Migrations must
+      # therefore also work with the code that's still running.
+      - name: Migrate the production database
+        run: yarn workspace @christmas-cards/web db:migrate:remote
+
+      - name: Build
+        run: yarn workspace @christmas-cards/web build
+
+      - name: Deploy
+        working-directory: packages/web
+        run: npx wrangler deploy --message "${{ github.event.workflow_run.head_sha || github.sha }}"
+
+      # The checks that need no login: up, 404s, and Access guarding /admin.
+      - name: Check production
+        env:
+          E2E_BASE_URL: https://christmas-cards.drewdecarme.com
+        run: yarn test:preview --grep @public

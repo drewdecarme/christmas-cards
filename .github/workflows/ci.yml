@@ -3,7 +3,8 @@ name: CI
 # Pull requests: checks, the local suite, then the PR's Preview
 # (pr-<n>.christmas-cards.drewdecarme.com, with its own database) and the
 # tests that need the real thing. Closing a PR deletes its Preview and
-# database. Merging to main deploys production.
+# database. On main, the checks and local suite run again on the merged code;
+# when they pass, deploy.yml deploys production.
 on:
   pull_request:
     types: [opened, synchronize, reopened, closed]
@@ -11,7 +12,7 @@ on:
     branches: [main]
 
 # A new push to a PR cancels the run still going for the old one. Runs on
-# main are never cancelled (it could stop a deploy halfway); they queue.
+# main queue instead, so every merge gets checked (and then deployed).
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -174,39 +175,3 @@ jobs:
         run: npx wrangler preview delete --name "pr-$PR" --skip-confirmation || true
       - name: Delete this PR's database
         run: node packages/web/scripts/preview-db.ts down "$PR"
-
-  deploy:
-    name: Deploy production
-    needs: [checks, e2e]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    environment:
-      name: production
-      url: https://christmas-cards.drewdecarme.com
-    env:
-      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-    steps:
-      - uses: actions/checkout@v7
-      - uses: ./.github/actions/setup
-        with:
-          browsers: "true"
-
-      # Before the deploy, so the new code finds its tables. Migrations must
-      # therefore also work with the code that's still running.
-      - name: Migrate the production database
-        run: yarn workspace @christmas-cards/web db:migrate:remote
-
-      - name: Build
-        run: yarn workspace @christmas-cards/web build
-
-      - name: Deploy
-        working-directory: packages/web
-        run: npx wrangler deploy --message "${{ github.sha }}"
-
-      # The checks that need no login: up, 404s, and Access guarding /admin.
-      - name: Check production
-        env:
-          E2E_BASE_URL: https://christmas-cards.drewdecarme.com
-        run: yarn test:preview --grep @public
