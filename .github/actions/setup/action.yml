@@ -1,0 +1,34 @@
+name: Set up
+description: Node (from .nvmrc), dependencies, and optionally Chromium for Playwright.
+
+inputs:
+  browsers:
+    description: Install Chromium for Playwright.
+    default: "false"
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v7
+      with:
+        node-version-file: .nvmrc
+        cache: yarn
+    # The runner's global Yarn hands off to the checked-in Yarn 4 (yarnPath).
+    - run: yarn install --immutable
+      shell: bash
+
+    - name: Cache Playwright browsers
+      if: inputs.browsers == 'true'
+      id: browsers
+      uses: actions/cache@v6
+      with:
+        path: ~/.cache/ms-playwright
+        key: playwright-${{ runner.os }}-${{ hashFiles('yarn.lock') }}
+    - name: Install Chromium
+      if: inputs.browsers == 'true' && steps.browsers.outputs.cache-hit != 'true'
+      run: yarn workspace @christmas-cards/e2e playwright install --with-deps chromium
+      shell: bash
+    - name: Install Chromium system libraries
+      if: inputs.browsers == 'true' && steps.browsers.outputs.cache-hit == 'true'
+      run: yarn workspace @christmas-cards/e2e playwright install-deps chromium
+      shell: bash

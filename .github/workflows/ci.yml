@@ -1,14 +1,20 @@
 name: CI
 
+# Pull requests: checks, the local suite, then the PR's Preview
+# (pr-<n>.christmas-cards.drewdecarme.com, with its own database) and the
+# tests that need the real thing. Closing a PR deletes its Preview and
+# database. Merging to main deploys production.
 on:
   pull_request:
+    types: [opened, synchronize, reopened, closed]
   push:
     branches: [main]
 
-# A new push to the same PR cancels the run still going for the old one.
+# A new push to a PR cancels the run still going for the old one. Runs on
+# main are never cancelled (it could stop a deploy halfway); they queue.
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -19,44 +25,26 @@ env:
 jobs:
   checks:
     name: Typecheck, lint, format
+    if: github.event.action != 'closed'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .nvmrc
-          cache: yarn
-      # The runner's global Yarn hands off to the checked-in Yarn 4 (yarnPath).
-      - run: yarn install --immutable
+      - uses: ./.github/actions/setup
       - run: yarn typecheck
       - run: yarn lint
       - run: yarn format:check
 
   e2e:
     name: Playwright (local, email simulated)
+    if: github.event.action != 'closed'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: ./.github/actions/setup
         with:
-          node-version-file: .nvmrc
-          cache: yarn
-      - run: yarn install --immutable
-
-      - name: Cache Playwright browsers
-        id: browsers
-        uses: actions/cache@v6
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ hashFiles('yarn.lock') }}
-      - name: Install Chromium
-        if: steps.browsers.outputs.cache-hit != 'true'
-        run: yarn workspace @christmas-cards/e2e playwright install --with-deps chromium
-      - name: Install Chromium system libraries
-        if: steps.browsers.outputs.cache-hit == 'true'
-        run: yarn workspace @christmas-cards/e2e playwright install-deps chromium
+          browsers: "true"
 
       # Playwright starts the app in its `e2e` environment: a fresh local
       # database, simulated email, and a stand-in Smarty server.
@@ -72,3 +60,153 @@ jobs:
             packages/e2e/playwright-report
             packages/e2e/test-results
           retention-days: 7
+
+  preview:
+    name: Preview (real email, Access, Smarty)
+    needs: [checks, e2e]
+    # Not for pull requests from forks: they get no secrets.
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.action != 'closed' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      pull-requests: write
+    env:
+      PR: ${{ github.event.number }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_ACCESS_CLIENT_ID: ${{ secrets.CLOUDFLARE_ACCESS_CLIENT_ID }}
+      CLOUDFLARE_ACCESS_CLIENT_SECRET: ${{ secrets.CLOUDFLARE_ACCESS_CLIENT_SECRET }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+        with:
+          browsers: "true"
+
+      - name: Build
+        run: yarn workspace @christmas-cards/web build
+
+      # Creates christmas-cards-pr-<n> if needed, migrates it, and points the
+      # build at it.
+      - name: Set up this PR's database
+        run: node packages/web/scripts/preview-db.ts up "$PR"
+
+      - name: Deploy the Preview
+        id: deploy
+        working-directory: packages/web
+        run: |
+          npx wrangler preview --name "pr-$PR" --message "${{ github.event.pull_request.head.sha }}" --json > "$RUNNER_TEMP/preview.json"
+          url=$(jq -r '[.. | strings | select(test("^https://pr-[0-9]+\\."))][0] // empty' "$RUNNER_TEMP/preview.json")
+          echo "url=${url:-https://pr-$PR.christmas-cards.drewdecarme.com}" >> "$GITHUB_OUTPUT"
+
+      # A new Preview's hostname and certificate can take a minute or two.
+      - name: Wait for the Preview to answer
+        env:
+          URL: ${{ steps.deploy.outputs.url }}
+        run: |
+          for i in $(seq 60); do
+            status=$(curl -s -o /dev/null -w '%{http_code}' \
+              -H "CF-Access-Client-Id: $CLOUDFLARE_ACCESS_CLIENT_ID" \
+              -H "CF-Access-Client-Secret: $CLOUDFLARE_ACCESS_CLIENT_SECRET" \
+              "$URL/" || true)
+            [ "$status" = 200 ] && echo "$URL is up" && exit 0
+            echo "Attempt $i: $status"; sleep 5
+          done
+          echo "::error::$URL didn't answer 200 within 5 minutes"; exit 1
+
+      - name: Test the Preview
+        env:
+          E2E_BASE_URL: ${{ steps.deploy.outputs.url }}
+          E2E_GMAIL_ADDRESS: ${{ secrets.E2E_GMAIL_ADDRESS }}
+          E2E_GMAIL_APP_PASSWORD: ${{ secrets.E2E_GMAIL_APP_PASSWORD }}
+          DELIVERY_REPORT: ${{ runner.temp }}/delivery.md
+        run: yarn test:preview
+
+      - name: Comment on the PR
+        if: ${{ !cancelled() && steps.deploy.outputs.url }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          URL: ${{ steps.deploy.outputs.url }}
+          OUTCOME: ${{ job.status }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          {
+            echo "### Preview: $URL"
+            echo
+            echo "Tests on the Preview: **$OUTCOME** ([run]($RUN))  "
+            cat "$RUNNER_TEMP/delivery.md" 2>/dev/null || echo "The email test didn't report a delivery."
+            echo
+            echo "<sub>Commit ${{ github.event.pull_request.head.sha }}. Database: christmas-cards-pr-$PR.</sub>"
+          } > "$RUNNER_TEMP/comment.md"
+          gh pr comment "$PR" --edit-last --create-if-none --body-file "$RUNNER_TEMP/comment.md"
+
+      - name: Upload report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-preview-report
+          path: |
+            packages/e2e/playwright-report
+            packages/e2e/test-results
+          retention-days: 7
+
+  preview-cleanup:
+    name: Delete the Preview
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.action == 'closed' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      PR: ${{ github.event.number }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - name: Delete the Preview
+        working-directory: packages/web
+        # Fine if it was never deployed.
+        run: npx wrangler preview delete --name "pr-$PR" --skip-confirmation || true
+      - name: Delete this PR's database
+        run: node packages/web/scripts/preview-db.ts down "$PR"
+
+  deploy:
+    name: Deploy production
+    needs: [checks, e2e]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: production
+      url: https://christmas-cards.drewdecarme.com
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+        with:
+          browsers: "true"
+
+      # Before the deploy, so the new code finds its tables. Migrations must
+      # therefore also work with the code that's still running.
+      - name: Migrate the production database
+        run: yarn workspace @christmas-cards/web db:migrate:remote
+
+      - name: Build
+        run: yarn workspace @christmas-cards/web build
+
+      - name: Deploy
+        working-directory: packages/web
+        run: npx wrangler deploy --message "${{ github.sha }}"
+
+      # The checks that need no login: up, 404s, and Access guarding /admin.
+      - name: Check production
+        env:
+          E2E_BASE_URL: https://christmas-cards.drewdecarme.com
+        run: yarn test:preview --grep @public
