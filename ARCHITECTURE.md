@@ -1,6 +1,6 @@
 # Architecture
 
-How the address book fits together, from the outside in.
+How the Christmas cards app fits together, from the outside in.
 
 ## 1. The big picture
 
@@ -36,15 +36,15 @@ packages/
   web/   the app: Worker entry point, routes, pages, server logic
 ```
 
-- **`db`** (`@address-book/db`) knows nothing about web pages. It describes the
+- **`db`** (`@christmas-cards/db`) knows nothing about web pages. It describes the
   tables (`src/schema.ts`) and exports `createDb()`, which wraps D1 in Drizzle.
   It also holds the SQL migrations (`migrations/`) and the CSV import script
   (`scripts/import.ts`).
-- **`web`** (`@address-book/web`) depends on `db`. It owns `wrangler.jsonc`,
+- **`web`** (`@christmas-cards/web`) depends on `db`. It owns `wrangler.jsonc`,
   which declares the D1 database, the email binding and the settings.
 
 Turborepo runs `dev`, `typecheck` and `build` across both packages. Yarn
-workspaces link `@address-book/db` into `web`.
+workspaces link `@christmas-cards/db` into `web`.
 
 ## 3. The data model
 
@@ -54,8 +54,7 @@ households ──┬── addresses             (many; history kept)
              └── cards_sent            (one per year)
 ```
 
-- **`households`**: one row per card sent. It holds the ID from the master list
-  (H001…), the card name, first and last names (for NCOA), email and phone, a
+- **`households`**: one row per card sent. It holds a UUID, the card name, first and last names (for NCOA), email and phone, a
   status (`Active` / `NeedsAddress` / `DoNotSend` / `Moved`), and the secret
   `confirm_token` used in the household's link.
 - **`addresses`**: these are **never edited in place**. `replaceAddress()`
@@ -159,19 +158,25 @@ and description on the left, content or form on the right.
 
 `app/lib/email.server.ts` writes a text and HTML version of the email: the
 address on file plus a "Confirm or update" button linking to
-`APP_URL/confirm/<token>`.
+`<site>/confirm/<token>`, where `<site>` is the address the admin is using
+(production or a Preview), so there's no URL setting.
 
-`EMAIL_MODE` is a safety switch:
+Every email takes the same path, in every environment:
 
-- **`log`** (the default) prints the emails to the server log and records
-  nothing.
-- **`send`** sends through Cloudflare Email Service (the `EMAIL` binding) and
-  records `sent_at` or `reminded_at` for each household.
+1. It's written to the `outbox` table as `Pending`.
+2. It's handed to Cloudflare Email Service through the `EMAIL` binding.
+3. The outbox row becomes `Sent` (with `sent_at`) or `Failed` (with the
+   error), and only a sent email records `sent_at` / `reminded_at` on the
+   household.
+
+There's no setting that changes this. What differs is the binding itself:
+when the app runs locally (dev, Playwright, CI), Wrangler simulates it and
+nothing is delivered; deployed, it sends. The send page's safeguards are the
+admin login, the recipient list, and the "I've reviewed this list" box.
 
 ## 8. Settings and secrets
 
-- **Vars in `wrangler.jsonc`** (not secret): `APP_URL`, `EMAIL_MODE`,
-  `EMAIL_FROM`, `EMAIL_FROM_NAME`, `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD`.
+- **Vars in `wrangler.jsonc`** (not secret): `EMAIL_FROM`, `EMAIL_FROM_NAME`, `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD`.
 - **Secrets** (`.dev.vars` locally, `wrangler secret put` in production):
   `SMARTY_AUTH_ID`, `SMARTY_AUTH_TOKEN`.
 - `wrangler types` (run by `yarn typecheck`) turns these into the TypeScript

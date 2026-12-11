@@ -4,7 +4,7 @@ import {
   eq,
   households,
   sendDecisions
-} from "@address-book/db";
+} from "@christmas-cards/db";
 
 import type { Route } from "./+types/export";
 
@@ -21,7 +21,7 @@ export async function loader({ context }: Route.LoaderArgs) {
   const year = currentYear();
   const all = await db.query.households.findMany({
     where: eq(households.status, "Active"),
-    orderBy: asc(households.id),
+    orderBy: asc(households.cardName),
     with: {
       addresses: { where: eq(addresses.isCurrent, true) },
       sendDecisions: { where: eq(sendDecisions.year, year) }

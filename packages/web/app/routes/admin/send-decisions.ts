@@ -1,4 +1,4 @@
-import { sendDecisionValues, type SendDecision } from "@address-book/db";
+import { sendDecisionValues, type SendDecision } from "@christmas-cards/db";
 import { data } from "react-router";
 
 import type { Route } from "./+types/send-decisions";

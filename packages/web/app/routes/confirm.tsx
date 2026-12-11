@@ -3,7 +3,7 @@ import {
   confirmationRequests,
   eq,
   households
-} from "@address-book/db";
+} from "@christmas-cards/db";
 import { data, Form, Link, useNavigation, useSearchParams } from "react-router";
 
 import type { Route } from "./+types/confirm";

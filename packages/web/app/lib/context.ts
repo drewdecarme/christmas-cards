@@ -1,4 +1,4 @@
-import type { Db } from "@address-book/db";
+import type { Db } from "@christmas-cards/db";
 import { createContext } from "react-router";
 
 /** Cloudflare bindings + execution context for the current request. */

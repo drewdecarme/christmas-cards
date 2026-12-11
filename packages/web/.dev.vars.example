@@ -3,3 +3,6 @@
 # Without them, addresses are saved as "Unverified".
 SMARTY_AUTH_ID=
 SMARTY_AUTH_TOKEN=
+# Where replies to the confirmation emails go (a real inbox). Optional
+# locally; in production: wrangler secret put EMAIL_REPLY_TO
+EMAIL_REPLY_TO=

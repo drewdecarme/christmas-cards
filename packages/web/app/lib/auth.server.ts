@@ -10,15 +10,17 @@ const jwks = new Map<string, ReturnType<typeof createRemoteJWKSet>>();
  * it lets through; we verify that signature so the admin stays locked even if
  * the Access policy is removed or the Worker is reached another way.
  *
- * Locally (vite dev) the check is skipped. In production, if Access isn't
- * configured the admin refuses every request (fails closed).
+ * The check is skipped only on the local dev server (`yarn dev` and the e2e
+ * tests). That's decided when the app is built, not by a setting:
+ * `import.meta.env.DEV` is always false in a deployed build. Deployed, if
+ * Access isn't configured the admin refuses every request (fails closed).
  */
 export const requireAdmin: MiddlewareFunction<Response> = async (
   { request, context },
   next
 ) => {
   const { env } = context.get(cloudflareContext);
-  if (import.meta.env.DEV && !env.ACCESS_AUD) return next();
+  if (import.meta.env.DEV) return next();
 
   if (!env.ACCESS_TEAM_DOMAIN || !env.ACCESS_AUD) {
     throw new Response(

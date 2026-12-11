@@ -15,6 +15,20 @@
       "when": 1796999271388,
       "tag": "0001_add_send_decisions",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1797001246356,
+      "tag": "0002_add_outbox",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1797004181196,
+      "tag": "0003_add_outbox_sent_at",
+      "breakpoints": true
     }
   ]
 }

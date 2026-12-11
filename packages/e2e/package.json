@@ -1,0 +1,20 @@
+{
+  "name": "@christmas-cards/e2e",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "playwright test",
+    "test:ui": "playwright test --ui",
+    "typecheck": "tsc"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261209.1",
+    "@playwright/test": "^1.66.0",
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2",
+    "wrangler": "^4.173.1"
+  },
+  "dependencies": {
+    "@christmas-cards/db": "workspace:*"
+  }
+}

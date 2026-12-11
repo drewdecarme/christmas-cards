@@ -1,4 +1,4 @@
-import type { HouseholdStatus, SendDecision } from "@address-book/db";
+import type { HouseholdStatus, SendDecision } from "@christmas-cards/db";
 
 /** Statuses that keep a household off every year's list, whatever was ticked. */
 export const isLockedOff = (status: HouseholdStatus) =>

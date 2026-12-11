@@ -3,9 +3,13 @@ node_modules/
 build/
 dist/
 .react-router/
+playwright-report/
+test-results/
 .wrangler/
 .dev.vars*
 !.dev.vars.example
+# Placeholders only (see the file); lets e2e tests run the same everywhere.
+!.dev.vars.e2e
 .env*
 !.env.example
 

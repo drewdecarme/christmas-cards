@@ -1,4 +1,4 @@
-import type { HouseholdStatus } from "@address-book/db";
+import type { HouseholdStatus } from "@christmas-cards/db";
 
 const SKIP = new Set(["the", "and", "&", "family"]);
 

@@ -53,7 +53,9 @@ export async function verifyAddress(
   env: Env,
   input: AddressLike
 ): Promise<VerifyResult> {
-  if (!env.SMARTY_AUTH_ID || !env.SMARTY_AUTH_TOKEN) {
+  const { SMARTY_URL: baseUrl } = env;
+  const { SMARTY_AUTH_ID: authId, SMARTY_AUTH_TOKEN: authToken } = env;
+  if (!baseUrl || !authId || !authToken) {
     return {
       status: "unverified",
       address: asEntered(input),
@@ -61,24 +63,9 @@ export async function verifyAddress(
     };
   }
 
-  const url = new URL("https://us-street.api.smarty.com/street-address");
-  url.search = new URLSearchParams({
-    "auth-id": env.SMARTY_AUTH_ID,
-    "auth-token": env.SMARTY_AUTH_TOKEN,
-    street: clean(input.line1),
-    secondary: clean(input.line2),
-    city: clean(input.city),
-    state: clean(input.state),
-    zipcode: clean(input.zip),
-    candidates: "1",
-    match: "enhanced"
-  }).toString();
-
   let candidates: SmartyCandidate[];
   try {
-    const res = await fetch(url);
-    if (!res.ok) throw new Error(`Smarty responded ${res.status}`);
-    candidates = await res.json();
+    candidates = await lookup(baseUrl, authId, authToken, input);
   } catch (error) {
     console.error("Smarty lookup failed", error);
     return {
@@ -131,4 +118,32 @@ export async function verifyAddress(
     };
   }
   return { status: "verified", address };
+}
+
+/**
+ * One US Street API call. `baseUrl` is SMARTY_URL: Smarty itself in
+ * production, the e2e package's stand-in server in local tests. The app
+ * makes the same request either way.
+ */
+async function lookup(
+  baseUrl: string,
+  authId: string,
+  authToken: string,
+  input: AddressLike
+): Promise<SmartyCandidate[]> {
+  const url = new URL("/street-address", baseUrl);
+  url.search = new URLSearchParams({
+    "auth-id": authId,
+    "auth-token": authToken,
+    street: clean(input.line1),
+    secondary: clean(input.line2),
+    city: clean(input.city),
+    state: clean(input.state),
+    zipcode: clean(input.zip),
+    candidates: "1",
+    match: "enhanced"
+  }).toString();
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`Smarty responded ${res.status}`);
+  return res.json();
 }

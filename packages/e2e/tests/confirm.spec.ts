@@ -1,0 +1,141 @@
+import type { Page } from "@playwright/test";
+
+import { expect, H, pane, test, token } from "./fixtures.ts";
+
+const visit = (page: Page, id: string) => page.goto(`/confirm/${token(id)}`);
+
+async function enterAddress(
+  page: Page,
+  a: {
+    line1: string;
+    line2?: string;
+    city?: string;
+    state?: string;
+    zip?: string;
+  }
+) {
+  await page.getByLabel("Street address").fill(a.line1);
+  await page.getByLabel(/Apartment, suite or unit/).fill(a.line2 ?? "");
+  await page.getByLabel("City").fill(a.city ?? "Dover");
+  await page.getByLabel("State").fill(a.state ?? "DE");
+  await page.getByLabel("ZIP").fill(a.zip ?? "19901");
+  await page.getByRole("button", { name: "Continue" }).click();
+}
+
+test.describe("household confirm page", () => {
+  test("an unknown link is a 404", async ({ request }) => {
+    const res = await request.get("/confirm/not-a-real-token");
+    expect(res.status()).toBe(404);
+  });
+
+  test("says when they've already answered this year", async ({ page }) => {
+    await visit(page, H.confirmed.id);
+    await expect(
+      page.getByText("You've already confirmed this year")
+    ).toBeVisible();
+  });
+
+  test("asks for missing contact details and saves them", async ({ page }) => {
+    await visit(page, H.noEmail.id);
+    await page.getByLabel("Email").fill("found@example.test");
+    await page.getByRole("button", { name: "Yes, that's right" }).click();
+    await expect(
+      page.getByRole("heading", { name: "Thank you!" })
+    ).toBeVisible();
+
+    await page.goto(`/admin/households/${H.noEmail.id}`);
+    await expect(
+      pane(page).getByRole("textbox", { name: "Email" })
+    ).toHaveValue("found@example.test");
+  });
+
+  test("a household with no address adds one and becomes Active", async ({
+    page
+  }) => {
+    await visit(page, H.needsAddress.id);
+    await expect(
+      page.getByText(/We don't have a mailing address for you/)
+    ).toBeVisible();
+    await enterAddress(page, { line1: "4 Found St" });
+    await page.getByRole("button", { name: "Yes, use this address" }).click();
+    await expect(
+      page.getByText("We've updated your address to:")
+    ).toBeVisible();
+    await expect(page.getByText("4 FOUND ST")).toBeVisible();
+
+    await page.goto(`/admin/households/${H.needsAddress.id}`);
+    await expect(
+      page.locator(".detail-header").getByText("Active")
+    ).toBeVisible();
+  });
+
+  test("a building with units asks for the unit number", async ({ page }) => {
+    await visit(page, H.testers.id);
+    await page.getByRole("link", { name: "No, it's changed" }).click();
+    await enterAddress(page, { line1: "1 Sunny Apartments" });
+    await expect(page.getByRole("alert")).toContainText("several units");
+    // What they typed is kept.
+    await expect(page.getByLabel("Street address")).toHaveValue(
+      "1 Sunny Apartments"
+    );
+
+    await enterAddress(page, { line1: "1 Sunny Apartments", line2: "Apt 4B" });
+    await expect(page.getByText("APT 4B")).toBeVisible();
+    await page.getByRole("button", { name: "Yes, use this address" }).click();
+    await expect(
+      page.getByText("We've updated your address to:")
+    ).toBeVisible();
+  });
+
+  test("an address USPS can't find can still be saved as typed", async ({
+    page
+  }) => {
+    await visit(page, H.testers.id);
+    await page.getByRole("link", { name: "No, it's changed" }).click();
+    await enterAddress(page, { line1: "1 Nowhere Rd" });
+    await expect(page.getByRole("alert")).toContainText(
+      "couldn't find that address"
+    );
+
+    await page.getByRole("button", { name: "Save it as I typed it" }).click();
+    await expect(
+      page.getByText("We've updated your address to:")
+    ).toBeVisible();
+    await expect(page.getByText("1 Nowhere Rd")).toBeVisible();
+
+    await page.goto(`/admin/households/${H.testers.id}`);
+    await expect(
+      pane(page).getByText("USPS can't find this address").first()
+    ).toBeVisible();
+  });
+
+  test("if address checking is down, the address is saved as entered", async ({
+    page
+  }) => {
+    await visit(page, H.testers.id);
+    await page.getByRole("link", { name: "No, it's changed" }).click();
+    await enterAddress(page, { line1: "1 Smarty Down St" });
+    await expect(
+      page.getByText("We'll save your address as you entered it:")
+    ).toBeVisible();
+    await page.getByRole("button", { name: "Yes, use this address" }).click();
+    await expect(
+      page.getByText("We've updated your address to:")
+    ).toBeVisible();
+  });
+
+  test("start over and cancel go back", async ({ page }) => {
+    await visit(page, H.testers.id);
+    await page.getByRole("link", { name: "No, it's changed" }).click();
+    await expect(page).toHaveURL(/\?update/);
+    await page.getByRole("link", { name: "Cancel" }).click();
+    await expect(
+      page.getByRole("button", { name: "Yes, that's right" })
+    ).toBeVisible();
+
+    await page.getByRole("link", { name: "No, it's changed" }).click();
+    await enterAddress(page, { line1: "2 Second St" });
+    await page.getByRole("link", { name: "Start over" }).click();
+    await expect(page.getByLabel("Street address")).toHaveValue("");
+  });
+});

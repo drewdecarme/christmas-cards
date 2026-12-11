@@ -10,7 +10,7 @@ import {
   sendDecisions,
   type HomeType,
   type HouseholdStatus
-} from "@address-book/db";
+} from "@christmas-cards/db";
 import {
   data,
   Form,
@@ -43,8 +43,7 @@ import { verifyAddress } from "~/lib/smarty.server";
 
 const STATUSES: readonly HouseholdStatus[] = householdStatuses;
 
-export async function loader({ params, context }: Route.LoaderArgs) {
-  const { env } = context.get(cloudflareContext);
+export async function loader({ params, request, context }: Route.LoaderArgs) {
   const db = context.get(dbContext);
   const household = await db.query.households.findFirst({
     where: eq(households.id, params.id),
@@ -60,7 +59,10 @@ export async function loader({ params, context }: Route.LoaderArgs) {
   if (!household) throw data("Household not found", { status: 404 });
   return {
     household,
-    confirmLink: confirmUrl(env, household.confirmToken),
+    confirmLink: confirmUrl(
+      new URL(request.url).origin,
+      household.confirmToken
+    ),
     year: currentYear()
   };
 }
@@ -210,9 +212,9 @@ export default function HouseholdPage({
         <div className="detail-title">
           <h1>{h.cardName}</h1>
           <p className="muted small">
-            {h.id}
-            {h.contactOf && ` · ${h.contactOf}'s side`}
-            {h.relationship && ` · ${h.relationship}`}
+            {[h.contactOf && `${h.contactOf}'s side`, h.relationship]
+              .filter(Boolean)
+              .join(" · ")}
           </p>
         </div>
         <StatusBadge status={h.status} />
