@@ -184,11 +184,11 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@christmas-cards/db@workspace:packages/db"
   dependencies:
-    "@cloudflare/workers-types": "npm:^5.20261209.1"
-    "@types/node": "npm:^26.6.12"
-    drizzle-kit: "npm:^0.31.11"
-    drizzle-orm: "npm:^0.45.4"
-    typescript: "npm:^7.0.2"
+    "@cloudflare/workers-types": "npm:5.20261209.1"
+    "@types/node": "npm:26.6.12"
+    drizzle-kit: "npm:0.31.11"
+    drizzle-orm: "npm:0.45.4"
+    typescript: "npm:7.0.2"
   languageName: unknown
   linkType: soft
 
@@ -197,14 +197,14 @@ __metadata:
   resolution: "@christmas-cards/e2e@workspace:packages/e2e"
   dependencies:
     "@christmas-cards/db": "workspace:*"
-    "@cloudflare/workers-types": "npm:^5.20261209.1"
-    "@playwright/test": "npm:^1.66.0"
-    "@types/mailparser": "npm:^3.10.0"
-    "@types/node": "npm:^26.6.12"
-    imapflow: "npm:^2.12.2"
-    mailparser: "npm:^3.15.4"
-    typescript: "npm:^7.0.2"
-    wrangler: "npm:^4.173.1"
+    "@cloudflare/workers-types": "npm:5.20261209.1"
+    "@playwright/test": "npm:1.66.0"
+    "@types/mailparser": "npm:3.10.0"
+    "@types/node": "npm:26.6.12"
+    imapflow: "npm:2.12.2"
+    mailparser: "npm:3.15.4"
+    typescript: "npm:7.0.2"
+    wrangler: "npm:4.173.1"
   languageName: unknown
   linkType: soft
 
@@ -213,19 +213,19 @@ __metadata:
   resolution: "@christmas-cards/web@workspace:packages/web"
   dependencies:
     "@christmas-cards/db": "workspace:*"
-    "@cloudflare/vite-plugin": "npm:^1.72.2"
-    "@react-router/dev": "npm:^8.5.4"
-    "@types/node": "npm:^26.6.12"
-    "@types/react": "npm:^19.3.3"
-    "@types/react-dom": "npm:^19.3.0"
-    isbot: "npm:^5.2.5"
-    jose: "npm:^6.3.1"
-    react: "npm:^19.3.1"
-    react-dom: "npm:^19.3.1"
-    react-router: "npm:^8.5.4"
-    typescript: "npm:^7.0.2"
-    vite: "npm:^8.4.2"
-    wrangler: "npm:^4.173.1"
+    "@cloudflare/vite-plugin": "npm:1.72.2"
+    "@react-router/dev": "npm:8.5.4"
+    "@types/node": "npm:26.6.12"
+    "@types/react": "npm:19.3.3"
+    "@types/react-dom": "npm:19.3.0"
+    isbot: "npm:5.2.5"
+    jose: "npm:6.3.1"
+    react: "npm:19.3.1"
+    react-dom: "npm:19.3.1"
+    react-router: "npm:8.5.4"
+    typescript: "npm:7.0.2"
+    vite: "npm:8.4.2"
+    wrangler: "npm:4.173.1"
   languageName: unknown
   linkType: soft
 
@@ -249,7 +249,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@cloudflare/vite-plugin@npm:^1.72.2":
+"@cloudflare/vite-plugin@npm:1.72.2":
   version: 1.72.2
   resolution: "@cloudflare/vite-plugin@npm:1.72.2"
   dependencies:
@@ -342,7 +342,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@cloudflare/workers-types@npm:^5.20261209.1":
+"@cloudflare/workers-types@npm:5.20261209.1":
   version: 5.20261209.1
   resolution: "@cloudflare/workers-types@npm:5.20261209.1"
   checksum: 10c0/b7542d443737044604002a8840c235ff7ca34a4f0adc941fd1fff3b251bc3bf2ac280d34c0922936a315d060ce4d39ca4635093f68e52bd64d45a8a642a4f950
@@ -1525,7 +1525,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@playwright/test@npm:^1.66.0":
+"@playwright/test@npm:1.66.0":
   version: 1.66.0
   resolution: "@playwright/test@npm:1.66.0"
   dependencies:
@@ -1563,7 +1563,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@react-router/dev@npm:^8.5.4":
+"@react-router/dev@npm:8.5.4":
   version: 8.5.4
   resolution: "@react-router/dev@npm:8.5.4"
   dependencies:
@@ -1834,7 +1834,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@types/mailparser@npm:^3.10.0":
+"@types/mailparser@npm:3.10.0":
   version: 3.10.0
   resolution: "@types/mailparser@npm:3.10.0"
   dependencies:
@@ -1853,7 +1853,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@types/node@npm:*, @types/node@npm:^26.6.12":
+"@types/node@npm:*, @types/node@npm:26.6.12":
   version: 26.6.12
   resolution: "@types/node@npm:26.6.12"
   dependencies:
@@ -1871,7 +1871,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@types/react-dom@npm:^19.3.0":
+"@types/react-dom@npm:19.3.0":
   version: 19.3.0
   resolution: "@types/react-dom@npm:19.3.0"
   peerDependencies:
@@ -1880,7 +1880,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@types/react@npm:^19.3.3":
+"@types/react@npm:19.3.3":
   version: 19.3.3
   resolution: "@types/react@npm:19.3.3"
   dependencies:
@@ -2198,9 +2198,9 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "christmas-cards@workspace:."
   dependencies:
-    oxfmt: "npm:^0.82.0"
-    oxlint: "npm:^1.97.0"
-    turbo: "npm:^2.11.14"
+    oxfmt: "npm:0.82.0"
+    oxlint: "npm:1.97.0"
+    turbo: "npm:2.11.14"
   languageName: unknown
   linkType: soft
 
@@ -2360,7 +2360,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"drizzle-kit@npm:^0.31.11":
+"drizzle-kit@npm:0.31.11":
   version: 0.31.11
   resolution: "drizzle-kit@npm:0.31.11"
   dependencies:
@@ -2374,7 +2374,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"drizzle-orm@npm:^0.45.4":
+"drizzle-orm@npm:0.45.4":
   version: 0.45.4
   resolution: "drizzle-orm@npm:0.45.4"
   peerDependencies:
@@ -3070,7 +3070,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"imapflow@npm:^2.12.2":
+"imapflow@npm:2.12.2":
   version: 2.12.2
   resolution: "imapflow@npm:2.12.2"
   dependencies:
@@ -3093,7 +3093,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"isbot@npm:^5.1.40, isbot@npm:^5.2.5":
+"isbot@npm:5.2.5, isbot@npm:^5.1.40":
   version: 5.2.5
   resolution: "isbot@npm:5.2.5"
   checksum: 10c0/c0c752106ad7fd7c2c82238c320e7b0f106a7b8682199f0ede5bc3a44c255ddb00111375a39dadae1675921e96646874e85b5591acc69bf9c62a2c1339ae6a5e
@@ -3107,7 +3107,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"jose@npm:^6.3.1":
+"jose@npm:6.3.1":
   version: 6.3.1
   resolution: "jose@npm:6.3.1"
   checksum: 10c0/3d5389b9de826b1ec2a51677ba41b986f2c034ee5505c39290ba8d5f925c46cd23e563c1fee39891b129060aeea99102ffabb0ad37ab3510d48cdd28479c15df
@@ -3324,7 +3324,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"mailparser@npm:*, mailparser@npm:^3.15.4":
+"mailparser@npm:*, mailparser@npm:3.15.4":
   version: 3.15.4
   resolution: "mailparser@npm:3.15.4"
   dependencies:
@@ -3501,7 +3501,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"oxfmt@npm:^0.82.0":
+"oxfmt@npm:0.82.0":
   version: 0.82.0
   resolution: "oxfmt@npm:0.82.0"
   dependencies:
@@ -3581,7 +3581,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"oxlint@npm:^1.97.0":
+"oxlint@npm:1.97.0":
   version: 1.97.0
   resolution: "oxlint@npm:1.97.0"
   dependencies:
@@ -3816,7 +3816,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"react-dom@npm:^19.3.1":
+"react-dom@npm:19.3.1":
   version: 19.3.1
   resolution: "react-dom@npm:19.3.1"
   dependencies:
@@ -3834,7 +3834,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"react-router@npm:^8.5.4":
+"react-router@npm:8.5.4":
   version: 8.5.4
   resolution: "react-router@npm:8.5.4"
   dependencies:
@@ -3856,7 +3856,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"react@npm:^19.3.1":
+"react@npm:19.3.1":
   version: 19.3.1
   resolution: "react@npm:19.3.1"
   checksum: 10c0/f0ed036d1223562c09c8347858ca712733ea6e27a30db709ee9c3f3f176d3e9e767afce735d59956addf3d030102e256bba82dea635fc1bdb0e01107e98fef10
@@ -4232,7 +4232,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"turbo@npm:^2.11.14":
+"turbo@npm:2.11.14":
   version: 2.11.14
   resolution: "turbo@npm:2.11.14"
   dependencies:
@@ -4261,7 +4261,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"typescript@npm:^7.0.2":
+"typescript@npm:7.0.2":
   version: 7.0.2
   resolution: "typescript@npm:7.0.2"
   dependencies:
@@ -4332,7 +4332,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"typescript@patch:typescript@npm%3A^7.0.2#optional!builtin<compat/typescript>":
+"typescript@patch:typescript@npm%3A7.0.2#optional!builtin<compat/typescript>":
   version: 7.0.2
   resolution: "typescript@patch:typescript@npm%3A7.0.2#optional!builtin<compat/typescript>::version=7.0.2&hash=3bafbf"
   dependencies:
@@ -4480,7 +4480,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"vite@npm:^8.4.2":
+"vite@npm:8.4.2":
   version: 8.4.2
   resolution: "vite@npm:8.4.2"
   dependencies:
@@ -4661,7 +4661,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"wrangler@npm:^4.173.1":
+"wrangler@npm:4.173.1":
   version: 4.173.1
   resolution: "wrangler@npm:4.173.1"
   dependencies:
