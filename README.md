@@ -48,18 +48,41 @@ which Playwright starts on port 5198; the env's `SMARTY_URL` points there).
 Before each test,
 Playwright opens that database directly (wrangler's `getPlatformProxy`) and
 reloads the known households in `packages/e2e/tests/seed.ts`; the app has no
-test-only endpoints. CI
-(`.github/workflows/ci.yml`) runs typecheck, lint, format and this suite on
-every pull request.
+test-only endpoints.
+
+## CI and Previews
+
+`.github/workflows/ci.yml`:
+
+- **Every PR push:** typecheck, lint, format and the suite above. Then the PR
+  gets a Preview at `pr-<n>.christmas-cards.drewdecarme.com` with its own
+  database, `christmas-cards-pr-<n>` (`packages/web/scripts/preview-db.ts`
+  creates and migrates it). The preview tests (`packages/e2e/preview/`,
+  `yarn test:preview`) then check it for real: Access guards the admin, a
+  confirmation email reaches the CI Gmail (read over IMAP; the PR comment says
+  inbox or spam), and its link updates an address through real Smarty.
+- **PR closed:** the Preview and its database are deleted.
+- **Merge to main:** CI runs the checks and local suite on the merged code;
+  when they pass, `.github/workflows/deploy.yml` migrates the production
+  database, builds, deploys, and runs the preview tests tagged `@public`
+  against production. "Run workflow" on that workflow redeploys main by hand.
+
+GitHub secrets: `CLOUDFLARE_API_TOKEN` (Workers and D1 edit),
+`CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_ACCESS_CLIENT_ID` / `CLOUDFLARE_ACCESS_CLIENT_SECRET` (an
+Access service token the Previews' Access app allows), `E2E_GMAIL_ADDRESS`,
+`E2E_GMAIL_APP_PASSWORD`. The app's secrets (`EMAIL_REPLY_TO`,
+`SMARTY_AUTH_ID`, `SMARTY_AUTH_TOKEN`) are set once on the Worker, for
+production with `wrangler secret put` and for Previews with
+`wrangler preview base-config secret put`.
 
 ## Configuration
 
-| Name                                  | Where                                        | Purpose                                                                               |
-| ------------------------------------- | -------------------------------------------- | ------------------------------------------------------------------------------------- |
-| `SMARTY_AUTH_ID`, `SMARTY_AUTH_TOKEN` | secret (`.dev.vars` / `wrangler secret put`) | Address verification                                                                  |
-| `EMAIL_FROM`, `EMAIL_FROM_NAME`       | var                                          | Sender; the domain must be onboarded to Email Service                                 |
-| `EMAIL_REPLY_TO`                      | secret (`.dev.vars` / `wrangler secret put`) | Where replies go; the sending subdomain receives no mail                              |
-| `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD`    | var                                          | Cloudflare Access team domain (`<team>.cloudflareaccess.com`) and application AUD tag |
+| Name                                                     | Where                                        | Purpose                                                                               |
+| -------------------------------------------------------- | -------------------------------------------- | ------------------------------------------------------------------------------------- |
+| `SMARTY_AUTH_ID`, `SMARTY_AUTH_TOKEN`                    | secret (`.dev.vars` / `wrangler secret put`) | Address verification                                                                  |
+| `EMAIL_FROM`, `EMAIL_FROM_NAME`                          | var                                          | Sender; the domain must be onboarded to Email Service                                 |
+| `EMAIL_REPLY_TO`                                         | secret (`.dev.vars` / `wrangler secret put`) | Where replies go; the sending subdomain receives no mail                              |
+| `CLOUDFLARE_ACCESS_TEAM_DOMAIN`, `CLOUDFLARE_ACCESS_AUD` | var                                          | Cloudflare Access team domain (`<team>.cloudflareaccess.com`) and application AUD tag |
 
 In production the admin refuses every request until both Access vars are set.
 
@@ -69,7 +92,7 @@ In production the admin refuses every request until both Access vars are set.
 2. `yarn workspace @christmas-cards/web db:migrate:remote`
 3. `yarn db:import "<csv>" --remote`
 4. Create a Cloudflare Access application for `<host>/admin*` allowing only
-   our emails; set `ACCESS_TEAM_DOMAIN` and `ACCESS_AUD`.
+   our emails; set `CLOUDFLARE_ACCESS_TEAM_DOMAIN` and `CLOUDFLARE_ACCESS_AUD`.
 5. Onboard `christmas-cards.drewdecarme.com` in the dashboard (Compute →
    Email Service → Email Sending). Emails come from
    `nice-list@christmas-cards.drewdecarme.com`; deployed, the `EMAIL`

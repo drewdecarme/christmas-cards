@@ -2,5 +2,6 @@
 # only, never real values: this file is committed so tests run the same on
 # every machine and in CI, and never read your personal .dev.vars.
 EMAIL_REPLY_TO=replies@example.test
+EMAIL_FROM_NAME="Drew DeCarme & Heather Turano"
 SMARTY_AUTH_ID=e2e
 SMARTY_AUTH_TOKEN=e2e

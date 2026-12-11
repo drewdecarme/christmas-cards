@@ -50,12 +50,12 @@
 
   "vars": {
     "EMAIL_FROM": "nice-list@christmas-cards.drewdecarme.com",
-    "EMAIL_FROM_NAME": "Drew DeCarme & Heather Turano",
+    "EMAIL_FROM_NAME": "",
     // Cloudflare Access, which protects /admin: the team domain and the admin
     // application's AUD tag. Not secret; logins are verified against the
     // team's public keys. Deployed, the admin refuses every request if unset.
-    "ACCESS_TEAM_DOMAIN": "drewdecarme.cloudflareaccess.com",
-    "ACCESS_AUD": "c07b0252e3ff9158ddbbe2ec095085b73c3b9bd5599477230b7bdd8a13a6d9e9",
+    "CLOUDFLARE_ACCESS_TEAM_DOMAIN": "drewdecarme.cloudflareaccess.com",
+    "CLOUDFLARE_ACCESS_AUD": "c07b0252e3ff9158ddbbe2ec095085b73c3b9bd5599477230b7bdd8a13a6d9e9",
     // Where address checks go (the Smarty US Street API).
     "SMARTY_URL": "https://us-street.api.smarty.com"
   },
@@ -81,9 +81,9 @@
     "send_email": [{ "name": "EMAIL" }],
     "vars": {
       "EMAIL_FROM": "nice-list@christmas-cards.drewdecarme.com",
-      "EMAIL_FROM_NAME": "Drew DeCarme & Heather Turano",
-      "ACCESS_TEAM_DOMAIN": "drewdecarme.cloudflareaccess.com",
-      "ACCESS_AUD": "899a7b06f14859055ef9c10cb049928c334ff5976c80a3c98ac33ef313a2cef3",
+      "EMAIL_FROM_NAME": "",
+      "CLOUDFLARE_ACCESS_TEAM_DOMAIN": "drewdecarme.cloudflareaccess.com",
+      "CLOUDFLARE_ACCESS_AUD": "899a7b06f14859055ef9c10cb049928c334ff5976c80a3c98ac33ef313a2cef3",
       // Real Smarty; its keys are preview secrets
       // (`wrangler preview base-config secret put SMARTY_AUTH_ID`, ..._TOKEN).
       "SMARTY_URL": "https://us-street.api.smarty.com"
@@ -116,9 +116,9 @@
       },
       "vars": {
         "EMAIL_FROM": "cards@example.test",
-        "EMAIL_FROM_NAME": "Drew DeCarme & Heather Turano",
-        "ACCESS_TEAM_DOMAIN": "",
-        "ACCESS_AUD": "",
+        "EMAIL_FROM_NAME": "",
+        "CLOUDFLARE_ACCESS_TEAM_DOMAIN": "",
+        "CLOUDFLARE_ACCESS_AUD": "",
         // The stand-in Smarty server Playwright starts (packages/e2e/fake-smarty.ts).
         "SMARTY_URL": "http://localhost:5198"
       }

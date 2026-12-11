@@ -36,6 +36,10 @@ packages/
   `packages/e2e/fake-smarty.ts`, which Playwright starts). Tests
   seed and inspect that database directly through wrangler's `getPlatformProxy`
   and `@christmas-cards/db` (`packages/e2e/tests/seed.ts`, `fixtures.ts`).
+- `packages/e2e/preview/` tests a deployed app (`playwright.preview.config.ts`,
+  `E2E_BASE_URL`): each PR's Preview, and production after a deploy
+  (`--grep @public`). Each PR's Preview has its own D1 database,
+  `christmas-cards-pr-<n>`, managed by `packages/web/scripts/preview-db.ts`.
 
 ## Rules
 
@@ -45,6 +49,9 @@ packages/
 
 - Schema changes: edit `packages/db/src/schema.ts`, run `yarn db:migration <name>`
   (drizzle-kit generate), then `yarn db:migrate:local`. Never edit applied migrations.
+- CI applies migrations to production before deploying the new code, so a
+  migration must also work with the code that's already running (add columns
+  and tables first; drop or rename only in a later release).
 - Columns are snake_case in SQL (`casing: "snake_case"` in both drizzle.config.ts
   and createDb), camelCase in TypeScript. Timestamps are epoch milliseconds.
 - Use the relational API (`db.query.households.findMany({ with })`) for reads and

@@ -22,7 +22,7 @@ export const requireAdmin: MiddlewareFunction<Response> = async (
   const { env } = context.get(cloudflareContext);
   if (import.meta.env.DEV) return next();
 
-  if (!env.ACCESS_TEAM_DOMAIN || !env.ACCESS_AUD) {
+  if (!env.CLOUDFLARE_ACCESS_TEAM_DOMAIN || !env.CLOUDFLARE_ACCESS_AUD) {
     throw new Response(
       "Admin is locked: Cloudflare Access is not configured.",
       {
@@ -33,14 +33,17 @@ export const requireAdmin: MiddlewareFunction<Response> = async (
   const token = request.headers.get("cf-access-jwt-assertion");
   if (!token) throw new Response("Forbidden", { status: 403 });
 
-  const issuer = `https://${env.ACCESS_TEAM_DOMAIN}`;
+  const issuer = `https://${env.CLOUDFLARE_ACCESS_TEAM_DOMAIN}`;
   let keys = jwks.get(issuer);
   if (!keys) {
     keys = createRemoteJWKSet(new URL(`${issuer}/cdn-cgi/access/certs`));
     jwks.set(issuer, keys);
   }
   try {
-    await jwtVerify(token, keys, { issuer, audience: env.ACCESS_AUD });
+    await jwtVerify(token, keys, {
+      issuer,
+      audience: env.CLOUDFLARE_ACCESS_AUD
+    });
   } catch {
     throw new Response("Forbidden", { status: 403 });
   }
