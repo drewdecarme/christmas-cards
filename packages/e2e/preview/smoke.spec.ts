@@ -29,8 +29,12 @@ test(
   "the admin sends strangers to the Access login",
   { tag: "@public" },
   async ({ baseURL }) => {
-    // A fresh client without the CI service token.
-    const stranger = await request.newContext({ baseURL });
+    // A client without the CI service token. New request contexts inherit
+    // the config's headers, so clear them explicitly.
+    const stranger = await request.newContext({
+      baseURL,
+      extraHTTPHeaders: {}
+    });
     const res = await stranger.get("/admin", { maxRedirects: 0 });
     expect([302, 303]).toContain(res.status());
     expect(res.headers().location).toContain(".cloudflareaccess.com");
