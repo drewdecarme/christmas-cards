@@ -154,13 +154,8 @@ export const H = Object.fromEntries(
 
 export const token = (id: string) => `${id}-token`;
 
-/** Wipe every table, then load FIXTURES. */
-export async function seed(db: Db) {
-  const fixtures: Fixture[] = Object.values(FIXTURES);
-  const year = new Date().getFullYear();
-  const now = new Date();
-  const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
-
+/** Delete every row in every table. */
+export async function wipe(db: Db) {
   await db.batch([
     db.delete(outbox),
     db.delete(sendDecisions),
@@ -169,6 +164,16 @@ export async function seed(db: Db) {
     db.delete(addresses),
     db.delete(households)
   ]);
+}
+
+/** Wipe every table, then load FIXTURES. */
+export async function seed(db: Db) {
+  const fixtures: Fixture[] = Object.values(FIXTURES);
+  const year = new Date().getFullYear();
+  const now = new Date();
+  const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+
+  await wipe(db);
 
   await db.insert(households).values(
     fixtures.map((f) => ({

@@ -3,5 +3,11 @@
   "compilerOptions": {
     "types": ["node", "@cloudflare/workers-types"]
   },
-  "include": ["playwright.config.ts", "fake-smarty.ts", "tests"]
+  "include": [
+    "playwright.config.ts",
+    "playwright.preview.config.ts",
+    "fake-smarty.ts",
+    "tests",
+    "preview"
+  ]
 }

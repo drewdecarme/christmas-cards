@@ -1,8 +1,3 @@
-# Copy to .dev.vars for local development. Never commit .dev.vars.
-# Smarty US Street API keys (https://www.smarty.com/account/keys, "secret keys").
-# Without them, addresses are saved as "Unverified".
-SMARTY_AUTH_ID=
-SMARTY_AUTH_TOKEN=
-# Where replies to the confirmation emails go (a real inbox). Optional
-# locally; in production: wrangler secret put EMAIL_REPLY_TO
-EMAIL_REPLY_TO=
+EMAIL_REPLY_TO="" # Inbox that replies to confirmation emails go to; secret because the repo is public
+SMARTY_AUTH_ID="" # Smarty US Street API keys (https://www.smarty.com/account/keys, "secret keys"); without it addresses save as "Unverified"
+SMARTY_AUTH_TOKEN="" # Secret key token that goes with SMARTY_AUTH_ID

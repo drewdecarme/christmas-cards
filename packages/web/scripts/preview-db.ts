@@ -9,12 +9,14 @@
  * `up` creates the database if needed, applies every migration to it, and
  * points the build's Preview config (build/server/wrangler.json, which
  * `wrangler preview` reads) at it. wrangler.jsonc itself is never changed.
+ * It also leaves .wrangler/preview-db.json, a config holding only this
+ * database as a remote binding, which the preview tests open with
+ * getPlatformProxy to set up their data (packages/e2e/preview/db.ts).
  *
  * This script only ever touches databases named christmas-cards-pr-<number>.
  */
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 
 const web = resolve(import.meta.dirname, "..");
@@ -70,20 +72,23 @@ if (!id) {
   console.log(`Using ${name} (${id}).`);
 }
 
-// Wrangler applies migrations only to top-level databases, so give it a
-// config that holds just this one.
-const dir = mkdtempSync(join(tmpdir(), "preview-db-"));
-const migrationConfig = join(dir, "wrangler.json");
+// Wrangler's d1 commands work only on top-level databases, so give them a
+// config that holds just this one. "remote" makes getPlatformProxy connect
+// to it rather than to a local copy.
+const dbConfig = join(web, ".wrangler/preview-db.json");
+mkdirSync(join(web, ".wrangler"), { recursive: true });
 writeFileSync(
-  migrationConfig,
+  dbConfig,
   JSON.stringify({
-    name: `${name}-migrations`,
+    name: `${name}-db`,
+    compatibility_date: "2026-12-08",
     d1_databases: [
       {
         binding: "DB",
         database_name: name,
         database_id: id,
-        migrations_dir: migrationsDir
+        migrations_dir: migrationsDir,
+        remote: true
       }
     ]
   })
@@ -96,7 +101,7 @@ console.log(
     "DB",
     "--remote",
     "--config",
-    migrationConfig
+    dbConfig
   ])
 );
 

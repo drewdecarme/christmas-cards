@@ -48,9 +48,30 @@ which Playwright starts on port 5198; the env's `SMARTY_URL` points there).
 Before each test,
 Playwright opens that database directly (wrangler's `getPlatformProxy`) and
 reloads the known households in `packages/e2e/tests/seed.ts`; the app has no
-test-only endpoints. CI
-(`.github/workflows/ci.yml`) runs typecheck, lint, format and this suite on
-every pull request.
+test-only endpoints.
+
+## CI and Previews
+
+`.github/workflows/ci.yml`:
+
+- **Every PR push:** typecheck, lint, format and the suite above. Then the PR
+  gets a Preview at `pr-<n>.christmas-cards.drewdecarme.com` with its own
+  database, `christmas-cards-pr-<n>` (`packages/web/scripts/preview-db.ts`
+  creates and migrates it). The preview tests (`packages/e2e/preview/`,
+  `yarn test:preview`) then check it for real: Access guards the admin, a
+  confirmation email reaches the CI Gmail (read over IMAP; the PR comment says
+  inbox or spam), and its link updates an address through real Smarty.
+- **PR closed:** the Preview and its database are deleted.
+- **Merge to main:** migrate the production database, build, deploy, then run
+  the preview tests tagged `@public` against production.
+
+GitHub secrets: `CLOUDFLARE_API_TOKEN` (Workers and D1 edit),
+`CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_ACCESS_CLIENT_ID` / `CLOUDFLARE_ACCESS_CLIENT_SECRET` (an
+Access service token the Previews' Access app allows), `E2E_GMAIL_ADDRESS`,
+`E2E_GMAIL_APP_PASSWORD`. The app's secrets (`EMAIL_REPLY_TO`,
+`SMARTY_AUTH_ID`, `SMARTY_AUTH_TOKEN`) are set once on the Worker, for
+production with `wrangler secret put` and for Previews with
+`wrangler preview base-config secret put`.
 
 ## Configuration
 
