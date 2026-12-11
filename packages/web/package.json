@@ -12,7 +12,7 @@
     "db:migrate:remote": "wrangler d1 migrations apply DB --remote",
     "db:migrate:e2e": "wrangler d1 migrations apply DB --local --env e2e",
     "dev:e2e": "CLOUDFLARE_ENV=e2e react-router dev --port 5199 --strictPort",
-    "postinstall": "yarn cf-typegen"
+    "postinstall": "yarn cf-typegen > /dev/null"
   },
   "dependencies": {
     "@christmas-cards/db": "workspace:*",

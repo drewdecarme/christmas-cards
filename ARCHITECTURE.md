@@ -135,9 +135,9 @@ middleware runs `requireAdmin` (`app/lib/auth.server.ts`):
 - **In production:** Cloudflare Access puts a login screen in front of `/admin`.
   After sign-in, Access adds a signed JWT (`cf-access-jwt-assertion`) to every
   request, and the app verifies it against the team's public keys, issuer and
-  `ACCESS_AUD`. If Access isn't configured, the admin refuses every request
+  `CLOUDFLARE_ACCESS_AUD`. If Access isn't configured, the admin refuses every request
   instead of leaving the pages open.
-- **Locally:** with no `ACCESS_AUD` set in dev, the check is skipped.
+- **Locally:** with no `CLOUDFLARE_ACCESS_AUD` set in dev, the check is skipped.
 
 | Page                    | What it does                                                                                                                                     |
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -176,7 +176,7 @@ admin login, the recipient list, and the "I've reviewed this list" box.
 
 ## 8. Settings and secrets
 
-- **Vars in `wrangler.jsonc`** (not secret): `EMAIL_FROM`, `EMAIL_FROM_NAME`, `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD`.
+- **Vars in `wrangler.jsonc`** (not secret): `EMAIL_FROM`, `EMAIL_FROM_NAME`, `CLOUDFLARE_ACCESS_TEAM_DOMAIN`, `CLOUDFLARE_ACCESS_AUD`.
 - **Secrets** (`.dev.vars` locally, `wrangler secret put` in production):
   `SMARTY_AUTH_ID`, `SMARTY_AUTH_TOKEN`.
 - `wrangler types` (run by `yarn typecheck`) turns these into the TypeScript

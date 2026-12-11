@@ -67,7 +67,11 @@ export async function verifyAddress(
   try {
     candidates = await lookup(baseUrl, authId, authToken, input);
   } catch (error) {
-    console.error("Smarty lookup failed", error);
+    // One line: an outage is expected now and then, and the stack is always
+    // this same call.
+    console.error(
+      `Smarty lookup failed: ${error instanceof Error ? error.message : String(error)}`
+    );
     return {
       status: "unverified",
       address: asEntered(input),

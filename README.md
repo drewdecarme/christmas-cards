@@ -77,12 +77,12 @@ production with `wrangler secret put` and for Previews with
 
 ## Configuration
 
-| Name                                  | Where                                        | Purpose                                                                               |
-| ------------------------------------- | -------------------------------------------- | ------------------------------------------------------------------------------------- |
-| `SMARTY_AUTH_ID`, `SMARTY_AUTH_TOKEN` | secret (`.dev.vars` / `wrangler secret put`) | Address verification                                                                  |
-| `EMAIL_FROM`, `EMAIL_FROM_NAME`       | var                                          | Sender; the domain must be onboarded to Email Service                                 |
-| `EMAIL_REPLY_TO`                      | secret (`.dev.vars` / `wrangler secret put`) | Where replies go; the sending subdomain receives no mail                              |
-| `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD`    | var                                          | Cloudflare Access team domain (`<team>.cloudflareaccess.com`) and application AUD tag |
+| Name                                                     | Where                                        | Purpose                                                                               |
+| -------------------------------------------------------- | -------------------------------------------- | ------------------------------------------------------------------------------------- |
+| `SMARTY_AUTH_ID`, `SMARTY_AUTH_TOKEN`                    | secret (`.dev.vars` / `wrangler secret put`) | Address verification                                                                  |
+| `EMAIL_FROM`, `EMAIL_FROM_NAME`                          | var                                          | Sender; the domain must be onboarded to Email Service                                 |
+| `EMAIL_REPLY_TO`                                         | secret (`.dev.vars` / `wrangler secret put`) | Where replies go; the sending subdomain receives no mail                              |
+| `CLOUDFLARE_ACCESS_TEAM_DOMAIN`, `CLOUDFLARE_ACCESS_AUD` | var                                          | Cloudflare Access team domain (`<team>.cloudflareaccess.com`) and application AUD tag |
 
 In production the admin refuses every request until both Access vars are set.
 
@@ -92,7 +92,7 @@ In production the admin refuses every request until both Access vars are set.
 2. `yarn workspace @christmas-cards/web db:migrate:remote`
 3. `yarn db:import "<csv>" --remote`
 4. Create a Cloudflare Access application for `<host>/admin*` allowing only
-   our emails; set `ACCESS_TEAM_DOMAIN` and `ACCESS_AUD`.
+   our emails; set `CLOUDFLARE_ACCESS_TEAM_DOMAIN` and `CLOUDFLARE_ACCESS_AUD`.
 5. Onboard `christmas-cards.drewdecarme.com` in the dashboard (Compute →
    Email Service → Email Sending). Emails come from
    `nice-list@christmas-cards.drewdecarme.com`; deployed, the `EMAIL`
