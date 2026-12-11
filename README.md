@@ -71,7 +71,7 @@ test-only endpoints.
 GitHub secrets: `CLOUDFLARE_API_TOKEN` (Workers and D1 edit),
 `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_ACCESS_CLIENT_ID` / `CLOUDFLARE_ACCESS_CLIENT_SECRET` (an
 Access service token the Previews' Access app allows), `E2E_GMAIL_ADDRESS`,
-`E2E_GMAIL_APP_PASSWORD`. The app's secrets (`EMAIL_REPLY_TO`,
+`E2E_GMAIL_APP_PASSWORD`. The app's secrets (`EMAIL_FROM_NAME`, `EMAIL_REPLY_TO`,
 `SMARTY_AUTH_ID`, `SMARTY_AUTH_TOKEN`) are set once on the Worker, for
 production with `wrangler secret put` and for Previews with
 `wrangler preview base-config secret put`.
@@ -81,7 +81,8 @@ production with `wrangler secret put` and for Previews with
 | Name                                                     | Where                                        | Purpose                                                                               |
 | -------------------------------------------------------- | -------------------------------------------- | ------------------------------------------------------------------------------------- |
 | `SMARTY_AUTH_ID`, `SMARTY_AUTH_TOKEN`                    | secret (`.dev.vars` / `wrangler secret put`) | Address verification                                                                  |
-| `EMAIL_FROM`, `EMAIL_FROM_NAME`                          | var                                          | Sender; the domain must be onboarded to Email Service                                 |
+| `EMAIL_FROM`                                             | var                                          | Sender address; the domain must be onboarded to Email Service                         |
+| `EMAIL_FROM_NAME`                                        | secret (`.dev.vars` / `wrangler secret put`) | Sender name and sign-off; a secret to keep our names out of this public repo          |
 | `EMAIL_REPLY_TO`                                         | secret (`.dev.vars` / `wrangler secret put`) | Where replies go; the sending subdomain receives no mail                              |
 | `CLOUDFLARE_ACCESS_TEAM_DOMAIN`, `CLOUDFLARE_ACCESS_AUD` | var                                          | Cloudflare Access team domain (`<team>.cloudflareaccess.com`) and application AUD tag |
 

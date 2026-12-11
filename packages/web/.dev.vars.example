@@ -1,4 +1,4 @@
 EMAIL_REPLY_TO="" # Inbox that replies to confirmation emails go to; secret because the repo is public
-EMAIL_FROM_NAME="" # The from names in the email
+EMAIL_FROM_NAME="" # Sender name on the emails and their sign-off; secret to keep our names out of this public repo
 SMARTY_AUTH_ID="" # Smarty US Street API keys (https://www.smarty.com/account/keys, "secret keys"); without it addresses save as "Unverified"
 SMARTY_AUTH_TOKEN="" # Secret key token that goes with SMARTY_AUTH_ID

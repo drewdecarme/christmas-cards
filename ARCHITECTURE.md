@@ -176,9 +176,10 @@ admin login, the recipient list, and the "I've reviewed this list" box.
 
 ## 8. Settings and secrets
 
-- **Vars in `wrangler.jsonc`** (not secret): `EMAIL_FROM`, `EMAIL_FROM_NAME`, `CLOUDFLARE_ACCESS_TEAM_DOMAIN`, `CLOUDFLARE_ACCESS_AUD`.
-- **Secrets** (`.dev.vars` locally, `wrangler secret put` in production):
-  `SMARTY_AUTH_ID`, `SMARTY_AUTH_TOKEN`.
+- **Vars in `wrangler.jsonc`** (not secret): `EMAIL_FROM`, `CLOUDFLARE_ACCESS_TEAM_DOMAIN`, `CLOUDFLARE_ACCESS_AUD`.
+- **Secrets** (`.dev.vars` locally, `wrangler secret put` in production,
+  `wrangler preview base-config secret put` for Previews): `EMAIL_FROM_NAME`,
+  `EMAIL_REPLY_TO`, `SMARTY_AUTH_ID`, `SMARTY_AUTH_TOKEN`.
 - `wrangler types` (run by `yarn typecheck`) turns these into the TypeScript
   `Env` type, using `.dev.vars.example` for the secret names, so a typo in a
   setting name is a compile error.
