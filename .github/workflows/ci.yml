@@ -61,6 +61,8 @@ jobs:
             packages/e2e/playwright-report
             packages/e2e/test-results
           retention-days: 7
+          # Nothing to upload when the tests never started.
+          if-no-files-found: ignore
 
   preview:
     name: Preview (real email, Access, Smarty)
@@ -99,8 +101,10 @@ jobs:
         id: deploy
         working-directory: packages/web
         run: |
-          npx wrangler preview --name "pr-$PR" --message "${{ github.event.pull_request.head.sha }}" --json > "$RUNNER_TEMP/preview.json"
-          url=$(jq -r '[.. | strings | select(test("^https://pr-[0-9]+\\."))][0] // empty' "$RUNNER_TEMP/preview.json")
+          set -o pipefail
+          npx wrangler preview --name "pr-$PR" --message "${{ github.event.pull_request.head.sha }}" | tee "$RUNNER_TEMP/preview.log"
+          # Wrangler prints the Preview's address among other output.
+          url=$(grep -oE "https://pr-$PR\.[a-z0-9.-]+" "$RUNNER_TEMP/preview.log" | head -1 || true)
           echo "url=${url:-https://pr-$PR.christmas-cards.drewdecarme.com}" >> "$GITHUB_OUTPUT"
 
       # A new Preview's hostname and certificate can take a minute or two.
@@ -153,6 +157,8 @@ jobs:
             packages/e2e/playwright-report
             packages/e2e/test-results
           retention-days: 7
+          # Nothing to upload when the tests never started.
+          if-no-files-found: ignore
 
   preview-cleanup:
     name: Delete the Preview
