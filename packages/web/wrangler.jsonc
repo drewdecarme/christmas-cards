@@ -42,15 +42,20 @@
 
   // Secrets: .dev.vars locally, `wrangler secret put` deployed. Once this list
   // exists, local runs load only the .dev.vars keys named here, and a deploy
-  // fails if any is missing on the Worker. EMAIL_REPLY_TO is where replies go
-  // (a personal address, so not in this public repo).
+  // fails if any is missing on the Worker. EMAIL_FROM_NAME (our names) and
+  // EMAIL_REPLY_TO (a personal address) are secrets to keep them out of this
+  // public repo.
   "secrets": {
-    "required": ["EMAIL_REPLY_TO", "SMARTY_AUTH_ID", "SMARTY_AUTH_TOKEN"]
+    "required": [
+      "EMAIL_FROM_NAME",
+      "EMAIL_REPLY_TO",
+      "SMARTY_AUTH_ID",
+      "SMARTY_AUTH_TOKEN"
+    ]
   },
 
   "vars": {
     "EMAIL_FROM": "nice-list@christmas-cards.drewdecarme.com",
-    "EMAIL_FROM_NAME": "",
     // Cloudflare Access, which protects /admin: the team domain and the admin
     // application's AUD tag. Not secret; logins are verified against the
     // team's public keys. Deployed, the admin refuses every request if unset.
@@ -81,7 +86,6 @@
     "send_email": [{ "name": "EMAIL" }],
     "vars": {
       "EMAIL_FROM": "nice-list@christmas-cards.drewdecarme.com",
-      "EMAIL_FROM_NAME": "",
       "CLOUDFLARE_ACCESS_TEAM_DOMAIN": "drewdecarme.cloudflareaccess.com",
       "CLOUDFLARE_ACCESS_AUD": "899a7b06f14859055ef9c10cb049928c334ff5976c80a3c98ac33ef313a2cef3",
       // Real Smarty; its keys are preview secrets
@@ -112,11 +116,15 @@
       // Placeholder values come from the committed .dev.vars.e2e, never from
       // your personal .dev.vars.
       "secrets": {
-        "required": ["EMAIL_REPLY_TO", "SMARTY_AUTH_ID", "SMARTY_AUTH_TOKEN"]
+        "required": [
+          "EMAIL_FROM_NAME",
+          "EMAIL_REPLY_TO",
+          "SMARTY_AUTH_ID",
+          "SMARTY_AUTH_TOKEN"
+        ]
       },
       "vars": {
         "EMAIL_FROM": "cards@example.test",
-        "EMAIL_FROM_NAME": "",
         "CLOUDFLARE_ACCESS_TEAM_DOMAIN": "",
         "CLOUDFLARE_ACCESS_AUD": "",
         // The stand-in Smarty server Playwright starts (packages/e2e/fake-smarty.ts).
