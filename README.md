@@ -62,10 +62,11 @@ test-only endpoints.
   confirmation email reaches the CI Gmail (read over IMAP; the PR comment says
   inbox or spam), and its link updates an address through real Smarty.
 - **PR closed:** the Preview and its database are deleted.
-- **Merge to main:** CI runs the checks and local suite on the merged code;
-  when they pass, `.github/workflows/deploy.yml` migrates the production
+- **Merge to main:** `.github/workflows/deploy.yml` migrates the production
   database, builds, deploys, and runs the preview tests tagged `@public`
-  against production. "Run workflow" on that workflow redeploys main by hand.
+  against production. CI doesn't run again: main's ruleset only merges PRs
+  whose checks passed while up to date with main. "Run workflow" on that
+  workflow redeploys main by hand.
 
 GitHub secrets: `CLOUDFLARE_API_TOKEN` (Workers and D1 edit),
 `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_ACCESS_CLIENT_ID` / `CLOUDFLARE_ACCESS_CLIENT_SECRET` (an

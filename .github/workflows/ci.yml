@@ -3,21 +3,19 @@ name: CI
 # Pull requests: checks, the local suite, then the PR's Preview
 # (pr-<n>.christmas-cards.drewdecarme.com, with its own database) and the
 # tests that need the real thing. Closing a PR deletes its Preview and
-# database. On main, the checks and local suite run again on the merged code;
-# when they pass, deploy.yml deploys production.
+# database.
+#
+# Main doesn't run CI again: the ruleset only lets PRs merge once these
+# checks pass on a branch that's up to date with main, so merged code is
+# already tested. Merging deploys production (deploy.yml).
 on:
   pull_request:
     types: [opened, synchronize, reopened, closed]
-  push:
-    branches: [main]
 
-# A new push to a PR cancels the run still going for the old one. Runs on
-# main queue instead, so every merge gets checked (and then deployed).
-# PR runs are grouped by number: when a PR is merged, GitHub reports its
-# "closed" run under main's ref, and it would cancel main's run.
+# A new push to a PR cancels the run still going for the old one.
 concurrency:
-  group: ci-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: ci-pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
 
 permissions:
   contents: read

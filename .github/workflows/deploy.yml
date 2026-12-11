@@ -1,11 +1,10 @@
 name: Deploy production
 
-# Runs after CI passes on main (that is, after a merge), on exactly the commit
-# CI checked. "Run workflow" on the Actions tab redeploys main by hand.
+# Runs on every push to main, which the ruleset allows only by merging a PR
+# whose checks (ci.yml) passed while up to date with main. "Run workflow" on
+# the Actions tab redeploys main by hand.
 on:
-  workflow_run:
-    workflows: [CI]
-    types: [completed]
+  push:
     branches: [main]
   workflow_dispatch:
 
@@ -23,10 +22,6 @@ env:
 jobs:
   deploy:
     name: Deploy production
-    if: >-
-      github.event_name == 'workflow_dispatch' ||
-      (github.event.workflow_run.conclusion == 'success' &&
-       github.event.workflow_run.event == 'push')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment:
@@ -37,8 +32,6 @@ jobs:
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
     steps:
       - uses: actions/checkout@v7
-        with:
-          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
       - uses: ./.github/actions/setup
         with:
           browsers: "true"
@@ -53,7 +46,7 @@ jobs:
 
       - name: Deploy
         working-directory: packages/web
-        run: npx wrangler deploy --message "${{ github.event.workflow_run.head_sha || github.sha }}"
+        run: npx wrangler deploy --message "${{ github.sha }}"
 
       # The checks that need no login: up, 404s, and Access guarding /admin.
       - name: Check production
