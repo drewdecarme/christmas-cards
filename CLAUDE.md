@@ -3,7 +3,7 @@
 ## Commands (run from the repo root)
 
 ```bash
-yarn dev                 # web app on http://localhost:5173 (admin at /admin)
+yarn dev                 # web app on http://localhost:5173 (admin at /admin) + email preview on :5275
 yarn typecheck           # all packages (generates wrangler types first)
 yarn lint && yarn format:check
 yarn test                # unit tests (node --test, packages/web/app/**/*.test.ts)
@@ -20,6 +20,7 @@ yarn db:import "<csv>" [--replace] [--remote]   # load the master list CSV
 packages/
   db/   @christmas-cards/db   Drizzle schema (src/schema.ts), D1 migrations, createDb(), import script
   web/  @christmas-cards/web  React Router 8 app on Cloudflare Workers (owns wrangler.jsonc + D1 binding)
+  email/ @christmas-cards/email React Email templates (src/emails/) and renderConfirmEmail()
 ```
 
 - `workers/app.ts` creates a Drizzle client per request and puts it, plus
@@ -65,5 +66,9 @@ packages/
   Wrangler simulating it so no real email is sent.
 - No test modes or fakes inside the app. Test doubles live in `packages/e2e`
   and the app is pointed at them by configuration (e.g. `SMARTY_URL`).
+- Emails are designed in `packages/email` with React Email and rendered per
+  household when sent; it only builds subject, text and HTML, never sends.
+  Keep to what email clients support (no web fonts, background images or
+  CSS gradients), and keep the plain-text version in step with the HTML.
 - Every email goes through `sendConfirmEmail()`: outbox row (Pending) → `EMAIL`
   binding → Sent/Failed. No environment switches for email.

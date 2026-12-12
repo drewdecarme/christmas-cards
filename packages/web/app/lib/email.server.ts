@@ -1,4 +1,5 @@
 import { eq, outbox, type Db } from "@christmas-cards/db";
+import { renderConfirmEmail as renderEmail } from "@christmas-cards/email";
 
 import { currentYear, formatAddress, type AddressLike } from "./address";
 
@@ -19,53 +20,21 @@ export function confirmUrl(origin: string, token: string): string {
   return new URL(`/confirm/${token}`, origin).toString();
 }
 
+/** The email for one household, rendered by @christmas-cards/email. */
 export function renderConfirmEmail(
   env: Env,
   origin: string,
   r: Recipient,
   kind: "request" | "reminder"
 ) {
-  const url = confirmUrl(origin, r.confirmToken);
-  const year = currentYear();
-  const subject =
-    kind === "reminder"
-      ? `Reminder: is this still your address? (${year} holiday cards)`
-      : `Is this still your address? (${year} holiday cards)`;
-  const lines = r.address ? formatAddress(r.address) : [];
-  const intro =
-    kind === "reminder"
-      ? `Just a quick reminder: we're getting our holiday card list ready and want to make sure we have the right address for ${r.cardName}.`
-      : `We're getting our holiday card list ready and want to make sure we have the right address for ${r.cardName}.`;
-  const text = [
-    "Hi!",
-    "",
-    intro,
-    "",
-    lines.length
-      ? `Here's what we have:\n${lines.map((l) => `  ${l}`).join("\n")}`
-      : "We don't have a mailing address for you yet.",
-    "",
-    `Confirm or update it here (takes 10 seconds): ${url}`,
-    "",
-    `Thanks!\n${env.EMAIL_FROM_NAME}`
-  ].join("\n");
-  const esc = (s: string) =>
-    s.replace(
-      /[&<>"]/g,
-      (ch) => `&${{ "&": "amp", "<": "lt", ">": "gt", '"': "quot" }[ch]};`
-    );
-  const html = `<!doctype html><html><body style="font-family:Georgia,serif;font-size:16px;line-height:1.5;color:#222;max-width:520px">
-<p>Hi!</p>
-<p>${esc(intro)}</p>
-${
-  lines.length
-    ? `<p>Here's what we have:</p><p style="padding:12px 16px;background:#f6f3ee;border-radius:8px">${lines.map(esc).join("<br>")}</p>`
-    : "<p>We don't have a mailing address for you yet.</p>"
-}
-<p><a href="${esc(url)}" style="display:inline-block;padding:10px 18px;background:#1f5c45;color:#fff;border-radius:6px;text-decoration:none">Confirm or update my address</a></p>
-<p>Thanks!<br>${esc(env.EMAIL_FROM_NAME)}</p>
-</body></html>`;
-  return { subject, text, html };
+  return renderEmail({
+    kind,
+    cardName: r.cardName,
+    addressLines: r.address ? formatAddress(r.address) : [],
+    confirmUrl: confirmUrl(origin, r.confirmToken),
+    year: currentYear(),
+    fromName: env.EMAIL_FROM_NAME
+  });
 }
 
 export type SendOutcome = { ok: true } | { ok: false; error: string };
@@ -90,7 +59,12 @@ export async function sendConfirmEmail(
   r: Recipient,
   kind: "request" | "reminder"
 ): Promise<SendOutcome> {
-  const { subject, text, html } = renderConfirmEmail(env, origin, r, kind);
+  const { subject, text, html } = await renderConfirmEmail(
+    env,
+    origin,
+    r,
+    kind
+  );
   const [row] = await db
     .insert(outbox)
     .values({
