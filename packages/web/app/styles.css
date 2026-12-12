@@ -825,3 +825,214 @@ table.data .send-col input {
 table.data .send-col input:disabled {
   cursor: not-allowed;
 }
+
+/* Confirm page: the household-facing page, dressed for Christmas to match
+   the confirm email (packages/email). Scoped to .festive. */
+
+.festive {
+  --red: #b3282d;
+  --green: #1f4d3a;
+  --pine: #143528;
+  --gold: #e8c46a;
+  --cream: #fbf7ef;
+  position: relative;
+  min-height: 100vh;
+  padding: 40px 16px;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 20% 0%, rgb(232 196 106 / 0.18), transparent 45%),
+    radial-gradient(circle at 85% 100%, rgb(179 40 45 / 0.25), transparent 50%),
+    var(--pine);
+  font-family: Georgia, "Times New Roman", serif;
+}
+
+.festive .snow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.festive .snow span {
+  position: absolute;
+  top: -40px;
+  color: rgb(255 255 255 / 0.7);
+  font-size: 1.1rem;
+  animation: festive-fall linear infinite;
+}
+
+.festive .snow span:nth-child(3n) {
+  font-size: 0.8rem;
+  color: rgb(255 255 255 / 0.45);
+}
+
+@keyframes festive-fall {
+  to {
+    transform: translate(30px, calc(100vh + 80px)) rotate(180deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .festive .snow {
+    display: none;
+  }
+}
+
+.festive-card {
+  position: relative;
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 0;
+  overflow: hidden;
+  background: #fff;
+  border-radius: 14px;
+  box-shadow:
+    0 0 0 4px rgb(232 196 106 / 0.35),
+    0 24px 60px rgb(0 0 0 / 0.35);
+}
+
+.festive .candy-cane {
+  height: 12px;
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--red) 0 12px,
+    #fff 12px 24px
+  );
+}
+
+.festive-header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 26px 24px 22px;
+  background: var(--green);
+  text-align: center;
+}
+
+.festive-tree {
+  font-size: 2rem;
+  line-height: 1;
+}
+
+.festive-greeting {
+  margin-top: 8px;
+  color: var(--cream);
+  font-size: 1.9rem;
+}
+
+.festive-from {
+  margin-bottom: 8px;
+  color: var(--cream);
+  font-size: 1.15rem;
+  font-style: italic;
+}
+
+.festive-kicker {
+  color: var(--gold);
+  font-size: 0.8rem;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+}
+
+.festive-body {
+  padding: 28px 32px 28px;
+  font-size: 1.05rem;
+}
+
+.festive-body h1 {
+  color: var(--red);
+  font-size: 1.7rem;
+  margin-bottom: 4px;
+}
+
+.festive-body .muted {
+  color: #6b6b6b;
+}
+
+.festive .note {
+  background: var(--cream);
+  border-left: 4px solid var(--gold);
+}
+
+.festive .address-card {
+  position: relative;
+  background: var(--cream);
+  border: 2px dashed var(--red);
+  border-radius: 10px;
+  padding: 16px 22px;
+}
+
+.festive .address-card::before {
+  content: "🎁 Where your card is going";
+  display: block;
+  margin-bottom: 6px;
+  color: var(--red);
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 0.72rem;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+}
+
+.festive button,
+.festive .button {
+  border: 2px solid var(--gold);
+  border-radius: 999px;
+  background: var(--red);
+  color: #fff;
+  font-family: Georgia, "Times New Roman", serif;
+  padding: 11px 24px;
+}
+
+.festive button:hover:not(:disabled),
+.festive .button:hover {
+  background: #9a1f24;
+}
+
+.festive button.secondary,
+.festive .button.secondary {
+  background: transparent;
+  border-color: var(--green);
+  color: var(--green);
+}
+
+.festive button.secondary:hover:not(:disabled),
+.festive .button.secondary:hover {
+  background: var(--cream);
+}
+
+.festive input,
+.festive fieldset {
+  border-color: #e2d6bf;
+}
+
+.festive input:focus {
+  outline: 2px solid var(--gold);
+  border-color: var(--green);
+}
+
+.festive legend {
+  color: var(--green);
+}
+
+.festive-footer {
+  padding: 14px 24px;
+  background: var(--cream);
+  border-top: 1px solid #efe7d8;
+  text-align: center;
+  font-size: 1.1rem;
+  letter-spacing: 0.4em;
+}
+
+@media (max-width: 480px) {
+  .festive {
+    padding: 16px 8px;
+  }
+
+  .festive-body {
+    padding: 22px 20px 8px;
+  }
+
+  .festive-greeting {
+    font-size: 1.5rem;
+  }
+}

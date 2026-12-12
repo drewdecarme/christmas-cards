@@ -1,0 +1,29 @@
+{
+  "name": "@christmas-cards/email",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "dev": "email dev --dir src/emails --port 5275",
+    "test": "node --import tsx --test \"src/**/*.test.ts\"",
+    "typecheck": "tsc"
+  },
+  "dependencies": {
+    "@react-email/components": "1.0.12",
+    "@react-email/render": "2.3.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@react-email/preview-server": "5.2.10",
+    "@react-email/ui": "6.11.20",
+    "@types/node": "26.6.12",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "react-email": "6.11.20",
+    "tsx": "4.23.15",
+    "typescript": "7.0.2"
+  }
+}

@@ -17,6 +17,7 @@
   },
   "dependencies": {
     "@christmas-cards/db": "workspace:*",
+    "@christmas-cards/email": "workspace:*",
     "isbot": "5.2.5",
     "jose": "6.3.1",
     "react": "19.3.1",
