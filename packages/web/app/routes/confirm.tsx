@@ -195,7 +195,7 @@ export default function Confirm({
 
   if (actionData?.step === "done") {
     return (
-      <main className="narrow">
+      <Festive>
         <h1>Thank you!</h1>
         {actionData.response === "Confirmed" ? (
           <p>We'll keep sending cards to the address we have.</p>
@@ -205,7 +205,7 @@ export default function Confirm({
             <Address address={actionData.address!} />
           </>
         )}
-      </main>
+      </Festive>
     );
   }
 
@@ -219,7 +219,7 @@ export default function Confirm({
         .join("|")
         .toLowerCase();
     return (
-      <main className="narrow">
+      <Festive>
         <h1>Is this right?</h1>
         <p>
           {actionData.address.verification === "Unverified"
@@ -241,12 +241,12 @@ export default function Confirm({
             </Link>
           </div>
         </Form>
-      </main>
+      </Festive>
     );
   }
 
   return (
-    <main className="narrow">
+    <Festive>
       <h1>Holiday card address check</h1>
       <p className="muted">For {cardName}</p>
       {alreadyResponded && (
@@ -314,7 +314,7 @@ export default function Confirm({
           </Form>
         </>
       )}
-    </main>
+    </Festive>
   );
 }
 
@@ -325,5 +325,58 @@ function Address({ address }: { address: AddressLike }) {
         <div key={line}>{line}</div>
       ))}
     </address>
+  );
+}
+
+/** Snowflakes for the background: fixed positions, so server and browser agree. */
+const FLAKES = [
+  [4, 0, 11, "❄"],
+  [12, 6, 14, "❅"],
+  [21, 2, 9, "❆"],
+  [30, 9, 13, "❄"],
+  [38, 4, 10, "❅"],
+  [47, 11, 15, "❆"],
+  [55, 1, 12, "❄"],
+  [63, 7, 9, "❅"],
+  [71, 3, 14, "❆"],
+  [79, 10, 11, "❄"],
+  [87, 5, 13, "❅"],
+  [95, 8, 10, "❆"]
+] as const;
+
+/** The festive frame around every step of the confirm page. */
+function Festive({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="festive">
+      <div className="snow" aria-hidden>
+        {FLAKES.map(([left, delay, duration, flake], i) => (
+          <span
+            key={i}
+            style={{
+              left: `${left}%`,
+              animationDelay: `-${delay}s`,
+              animationDuration: `${duration}s`
+            }}
+          >
+            {flake}
+          </span>
+        ))}
+      </div>
+      <main className="festive-card">
+        <div className="candy-cane" aria-hidden />
+        <header className="festive-header" aria-hidden>
+          <span className="festive-tree">🎄</span>
+          <span className="festive-greeting">Season's Greetings</span>
+          <span className="festive-kicker">
+            ❄ {currentYear()} Holiday Cards ❄
+          </span>
+        </header>
+        <div className="festive-body">{children}</div>
+        <footer className="festive-footer" aria-hidden>
+          🎄 ❄ 🎁 ❄ 🎄
+        </footer>
+        <div className="candy-cane" aria-hidden />
+      </main>
+    </div>
   );
 }
