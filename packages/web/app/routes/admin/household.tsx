@@ -6,10 +6,7 @@ import {
   desc,
   eq,
   households,
-  householdStatuses,
-  sendDecisions,
-  type HomeType,
-  type HouseholdStatus
+  sendDecisions
 } from "@christmas-cards/db";
 import {
   data,
@@ -24,24 +21,29 @@ import type { Route } from "./+types/household";
 
 import { AddressFields } from "~/components/AddressFields";
 import { Avatar, Section, StatusBadge, Toast } from "~/components/admin";
+import { HouseholdFields } from "~/components/HouseholdFields";
 import {
   addressFlags,
   currentYear,
   formatAddress,
   mailingAddress
 } from "~/lib/address";
+import { newConfirmToken } from "~/lib/confirm-token";
 import { cloudflareContext, dbContext } from "~/lib/context";
 import { confirmUrl } from "~/lib/email.server";
+import { takeFlash } from "~/lib/flash.server";
 import {
   addressFromForm,
-  missingAddressFields,
+  homeTypeFromForm,
+  householdFromForm,
+  missingAddressFields
+} from "~/lib/household-form";
+import {
+  checkAddress,
   replaceAddress,
   upsertRequest
 } from "~/lib/households.server";
 import { isLockedOff, willSend } from "~/lib/send-list";
-import { verifyAddress } from "~/lib/smarty.server";
-
-const STATUSES: readonly HouseholdStatus[] = householdStatuses;
 
 export async function loader({ params, request, context }: Route.LoaderArgs) {
   const db = context.get(dbContext);
@@ -57,14 +59,19 @@ export async function loader({ params, request, context }: Route.LoaderArgs) {
     }
   });
   if (!household) throw data("Household not found", { status: 404 });
-  return {
-    household,
-    confirmLink: confirmUrl(
-      new URL(request.url).origin,
-      household.confirmToken
-    ),
-    year: currentYear()
-  };
+  const flash = await takeFlash(request);
+  return data(
+    {
+      household,
+      confirmLink: confirmUrl(
+        new URL(request.url).origin,
+        household.confirmToken
+      ),
+      year: currentYear(),
+      flash: flash.message
+    },
+    { headers: flash.headers }
+  );
 }
 
 export async function action({ params, request, context }: Route.ActionArgs) {
@@ -78,67 +85,33 @@ export async function action({ params, request, context }: Route.ActionArgs) {
 
   switch (intent) {
     case "update": {
-      const status = get("status") as HouseholdStatus;
-      if (!STATUSES.includes(status)) throw data("Bad status", { status: 400 });
-      await db
-        .update(households)
-        .set({
-          cardName: get("cardName"),
-          contactOf: get("contactOf") || null,
-          relationship: get("relationship") || null,
-          firstName: get("firstName") || null,
-          lastName: get("lastName") || null,
-          firstName2: get("firstName2") || null,
-          lastName2: get("lastName2") || null,
-          email: get("email") || null,
-          phone: get("phone") || null,
-          status,
-          notes: get("notes") || null
-        })
-        .where(byId);
+      const { values, errors } = householdFromForm(form);
+      if (Object.keys(errors).length) return data({ errors }, { status: 400 });
+      await db.update(households).set(values).where(byId);
       return { ok: "Saved." };
     }
     case "add-address": {
       const entered = addressFromForm(form);
-      const homeType: HomeType =
-        get("homeType") === "Vacation" ? "Vacation" : "Home";
       if (missingAddressFields(entered)) {
         return {
           addressError: "Street, city, state and ZIP are required.",
           entered
         };
       }
-      const result = await verifyAddress(env, entered);
-      const force = form.get("force") === "on";
-      if (result.status === "verified" || result.status === "unverified") {
-        await replaceAddress(db, id, result.address, homeType, "Admin");
-        return {
-          ok:
-            result.status === "verified"
-              ? "Address verified and saved."
-              : result.message
-        };
-      }
-      if (!force) {
-        return {
-          addressError: `${result.message} Tick "save anyway" to keep it.`,
-          entered
-        };
-      }
-      const address =
-        result.status === "needs_unit"
-          ? result.address
-          : {
-              ...entered,
-              state: entered.state.toUpperCase(),
-              line2: entered.line2 || null,
-              verification: "No Match",
-              dpvMatchCode: "N",
-              vacant: false,
-              noStat: false
-            };
-      await replaceAddress(db, id, address, homeType, "Admin");
-      return { ok: "Saved with USPS warnings." };
+      const checked = await checkAddress(
+        env,
+        entered,
+        form.get("force") === "on"
+      );
+      if ("error" in checked) return { addressError: checked.error, entered };
+      await replaceAddress(
+        db,
+        id,
+        checked.address,
+        homeTypeFromForm(form),
+        "Admin"
+      );
+      return { ok: checked.note ?? "Address verified and saved." };
     }
     case "retire-address": {
       await db
@@ -169,12 +142,10 @@ export async function action({ params, request, context }: Route.ActionArgs) {
       return { ok: `Marked confirmed for ${year}.` };
     }
     case "new-link": {
-      const bytes = crypto.getRandomValues(new Uint8Array(24));
-      const token = btoa(String.fromCharCode(...bytes))
-        .replace(/\+/g, "-")
-        .replace(/\//g, "_")
-        .replace(/=+$/, "");
-      await db.update(households).set({ confirmToken: token }).where(byId);
+      await db
+        .update(households)
+        .set({ confirmToken: newConfirmToken() })
+        .where(byId);
       return { ok: "New confirm link created. The old one no longer works." };
     }
   }
@@ -188,7 +159,9 @@ export default function HouseholdPage({
   loaderData,
   actionData
 }: Route.ComponentProps) {
-  const { household: h, confirmLink, year } = loaderData;
+  const { household: h, confirmLink, year, flash } = loaderData;
+  const toast =
+    (actionData && "ok" in actionData ? actionData.ok : null) ?? flash;
   const { search } = useLocation();
   const busy = useNavigation().state !== "idle";
   const sentThisYear = h.cardsSent.some((c) => c.year === year);
@@ -203,9 +176,7 @@ export default function HouseholdPage({
 
   return (
     <article className="detail">
-      {actionData && "ok" in actionData && actionData.ok && (
-        <Toast message={actionData.ok} />
-      )}
+      {toast && <Toast message={toast} />}
 
       <header className="detail-header">
         <Avatar id={h.id} name={h.cardName} />
@@ -299,82 +270,15 @@ export default function HouseholdPage({
       </Section>
 
       <Form method="post" key={h.updatedAt.toString()}>
-        <Section
-          title="Names"
-          description="How the card is addressed. NCOA matches on first and last names, so fill in last names."
-        >
-          <div className="grid">
-            <label className="span-2">
-              Card name
-              <input name="cardName" required defaultValue={h.cardName} />
-            </label>
-            <label>
-              First name
-              <input name="firstName" defaultValue={h.firstName ?? ""} />
-            </label>
-            <label>
-              Last name
-              <input name="lastName" defaultValue={h.lastName ?? ""} />
-            </label>
-            <label>
-              Second first name
-              <input name="firstName2" defaultValue={h.firstName2 ?? ""} />
-            </label>
-            <label>
-              Second last name
-              <input name="lastName2" defaultValue={h.lastName2 ?? ""} />
-            </label>
-          </div>
-        </Section>
-
-        <Section
-          title="Contact"
-          description="Where the yearly confirm email goes. Households can add these when they confirm."
-        >
-          <div className="grid">
-            <label>
-              Email
-              <input name="email" type="email" defaultValue={h.email ?? ""} />
-            </label>
-            <label>
-              Phone
-              <input name="phone" type="tel" defaultValue={h.phone ?? ""} />
-            </label>
-            <label>
-              Contact of
-              <input name="contactOf" defaultValue={h.contactOf ?? ""} />
-            </label>
-            <label>
-              Relationship
-              <input name="relationship" defaultValue={h.relationship ?? ""} />
-            </label>
-          </div>
-        </Section>
-
-        <Section
-          title="Status and notes"
-          description="Only Active households on this year's card list are exported for labels and emailed."
-        >
-          <div className="grid">
-            <label>
-              Status
-              <select name="status" defaultValue={h.status}>
-                {STATUSES.map((s) => (
-                  <option key={s}>{s}</option>
-                ))}
-              </select>
-            </label>
-            <label className="span-2">
-              Notes
-              <textarea name="notes" rows={3} defaultValue={h.notes ?? ""} />
-            </label>
-          </div>
-          <div className="section-actions">
+        <HouseholdFields
+          defaults={h}
+          errors={actionData && "errors" in actionData ? actionData.errors : {}}
+          actions={
             <button name="intent" value="update" disabled={busy}>
               Save changes
             </button>
-          </div>
-        </Section>
+          }
+        />
       </Form>
 
       <Section

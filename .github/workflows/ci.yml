@@ -24,6 +24,7 @@ env:
   WRANGLER_SEND_METRICS: "false"
 
 jobs:
+  # The job name is a required check, so the unit tests run here too.
   checks:
     name: Typecheck, lint, format
     if: github.event.action != 'closed'
@@ -35,6 +36,7 @@ jobs:
       - run: yarn typecheck
       - run: yarn lint
       - run: yarn format:check
+      - run: yarn test
 
   e2e:
     name: Playwright (local, email simulated)

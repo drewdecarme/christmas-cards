@@ -6,6 +6,7 @@
     "dev": "react-router dev",
     "build": "react-router build",
     "preview": "react-router build && vite preview",
+    "test": "node --test \"app/**/*.test.ts\"",
     "typecheck": "wrangler types --strict-vars=false --env-file .dev.vars.example && react-router typegen && tsc",
     "cf-typegen": "wrangler types --strict-vars=false --env-file .dev.vars.example",
     "db:migrate:local": "wrangler d1 migrations apply DB --local",

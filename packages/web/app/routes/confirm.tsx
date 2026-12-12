@@ -16,12 +16,8 @@ import {
   type AddressLike
 } from "~/lib/address";
 import { cloudflareContext, dbContext } from "~/lib/context";
-import {
-  addressFromForm,
-  missingAddressFields,
-  recordResponse,
-  replaceAddress
-} from "~/lib/households.server";
+import { addressFromForm, missingAddressFields } from "~/lib/household-form";
+import { recordResponse, replaceAddress } from "~/lib/households.server";
 import { verifyAddress, type VerifiedAddress } from "~/lib/smarty.server";
 
 export const meta: Route.MetaFunction = () => [

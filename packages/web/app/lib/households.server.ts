@@ -13,7 +13,74 @@ import {
   type SendDecision
 } from "@christmas-cards/db";
 
-import type { VerifiedAddress } from "./smarty.server";
+import { decideAddress } from "./address-check";
+import { newConfirmToken } from "./confirm-token";
+import type { EnteredAddress, HouseholdValues } from "./household-form";
+import { verifyAddress, type VerifiedAddress } from "./smarty.server";
+
+/** The row for a new current address. */
+function addressRow(
+  householdId: string,
+  address: VerifiedAddress,
+  homeType: HomeType,
+  source: AddressSource
+) {
+  return {
+    householdId,
+    line1: address.line1,
+    line2: address.line2 || null,
+    city: address.city,
+    state: address.state,
+    zip: address.zip,
+    homeType,
+    source,
+    isCurrent: true,
+    verification: address.verification,
+    dpvMatchCode: address.dpvMatchCode,
+    vacant: address.vacant,
+    noStat: address.noStat,
+    verifiedAt: address.verification === "Unverified" ? null : new Date()
+  };
+}
+
+/**
+ * Check an address an admin typed in with USPS (Smarty). Returns the address
+ * to save, with a note when USPS couldn't fully confirm it, or an error when
+ * it needs fixing and "save anyway" wasn't ticked.
+ */
+export async function checkAddress(
+  env: Env,
+  entered: EnteredAddress,
+  force: boolean
+) {
+  return decideAddress(await verifyAddress(env, entered), entered, force);
+}
+
+/**
+ * Add a household, with its first address if there is one, in one batch so
+ * a failed address insert leaves no household behind. Returns its id.
+ */
+export async function createHousehold(
+  db: Db,
+  values: HouseholdValues,
+  address?: { address: VerifiedAddress; homeType: HomeType }
+) {
+  const id = crypto.randomUUID();
+  const insert = db
+    .insert(households)
+    .values({ ...values, id, confirmToken: newConfirmToken() });
+  if (address) {
+    await db.batch([
+      insert,
+      db
+        .insert(addresses)
+        .values(addressRow(id, address.address, address.homeType, "Admin"))
+    ]);
+  } else {
+    await insert;
+  }
+  return id;
+}
 
 /**
  * Add a new current address and retire the household's previous current
@@ -28,22 +95,7 @@ export async function replaceAddress(
 ) {
   const [created] = await db
     .insert(addresses)
-    .values({
-      householdId,
-      line1: address.line1,
-      line2: address.line2 || null,
-      city: address.city,
-      state: address.state,
-      zip: address.zip,
-      homeType,
-      source,
-      isCurrent: true,
-      verification: address.verification,
-      dpvMatchCode: address.dpvMatchCode,
-      vacant: address.vacant,
-      noStat: address.noStat,
-      verifiedAt: address.verification === "Unverified" ? null : new Date()
-    })
+    .values(addressRow(householdId, address, homeType, source))
     .returning();
   await db
     .update(addresses)
@@ -107,22 +159,6 @@ export async function recordResponse(
         : {})
     })
     .where(eq(households.id, householdId));
-}
-
-/** Pull a street address out of a submitted form. */
-export function addressFromForm(form: FormData) {
-  const get = (k: string) => String(form.get(k) ?? "").trim();
-  return {
-    line1: get("line1"),
-    line2: get("line2"),
-    city: get("city"),
-    state: get("state"),
-    zip: get("zip")
-  };
-}
-
-export function missingAddressFields(a: ReturnType<typeof addressFromForm>) {
-  return !a.line1 || !a.city || !a.state || !a.zip;
 }
 
 /**

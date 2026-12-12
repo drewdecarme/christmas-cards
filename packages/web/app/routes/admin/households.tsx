@@ -141,6 +141,7 @@ export default function Households({ loaderData }: Route.ComponentProps) {
   const [params] = useSearchParams();
   const { pathname } = useLocation();
   const selected = useParams().id;
+  const adding = pathname === "/admin/households/new";
   const search = params.size ? `?${params}` : "";
   const withFilter = (f: string) => {
     const next = new URLSearchParams(params);
@@ -150,7 +151,7 @@ export default function Households({ loaderData }: Route.ComponentProps) {
   };
 
   return (
-    <div className={selected ? "households split" : "households"}>
+    <div className={selected || adding ? "households split" : "households"}>
       <div className="list">
         <header className="page-header">
           <h1>
@@ -183,6 +184,13 @@ export default function Households({ loaderData }: Route.ComponentProps) {
               defaultValue={q}
             />
           </Form>
+          <Link
+            to={`/admin/households/new${search}`}
+            className="button small"
+            preventScrollReset
+          >
+            Add household
+          </Link>
         </div>
 
         <div className="table-wrap">
@@ -279,7 +287,7 @@ export default function Households({ loaderData }: Route.ComponentProps) {
         </div>
       </div>
 
-      {selected && (
+      {(selected || adding) && (
         <div className="pane">
           <Outlet />
         </div>

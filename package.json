@@ -9,6 +9,7 @@
     "dev": "turbo run dev",
     "build": "turbo run build",
     "typecheck": "turbo run typecheck",
+    "test": "yarn workspace @christmas-cards/web test",
     "test:e2e": "yarn workspace @christmas-cards/e2e test",
     "test:preview": "yarn workspace @christmas-cards/e2e test:preview",
     "lint": "oxlint",

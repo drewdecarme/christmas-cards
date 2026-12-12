@@ -1,0 +1,93 @@
+// Reading household and address forms. No database or network here, so
+// these run anywhere (and in plain `node --test`).
+import {
+  householdStatuses,
+  type HomeType,
+  type HouseholdStatus
+} from "@christmas-cards/db";
+
+export type HouseholdValues = {
+  cardName: string;
+  contactOf: string | null;
+  relationship: string | null;
+  firstName: string | null;
+  lastName: string | null;
+  firstName2: string | null;
+  lastName2: string | null;
+  email: string | null;
+  phone: string | null;
+  status: HouseholdStatus;
+  notes: string | null;
+};
+
+/** Messages by field name, plus "address" for the address as a whole. */
+export type FormErrors = Partial<
+  Record<keyof HouseholdValues | "address", string>
+>;
+
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+const reader = (form: FormData) => (k: string) =>
+  String(form.get(k) ?? "").trim();
+
+/**
+ * The household's own fields from a submitted form: trimmed, with blanks
+ * as null. A missing status means Active.
+ */
+export function householdFromForm(form: FormData): {
+  values: HouseholdValues;
+  errors: FormErrors;
+} {
+  const get = reader(form);
+  const optional = (k: string) => get(k) || null;
+  const status = (get("status") || "Active") as HouseholdStatus;
+  const values: HouseholdValues = {
+    cardName: get("cardName"),
+    contactOf: optional("contactOf"),
+    relationship: optional("relationship"),
+    firstName: optional("firstName"),
+    lastName: optional("lastName"),
+    firstName2: optional("firstName2"),
+    lastName2: optional("lastName2"),
+    email: optional("email"),
+    phone: optional("phone"),
+    status,
+    notes: optional("notes")
+  };
+
+  const errors: FormErrors = {};
+  if (!values.cardName) errors.cardName = "Card name is required.";
+  if (!householdStatuses.includes(status)) errors.status = "Unknown status.";
+  if (values.email && !EMAIL.test(values.email)) {
+    errors.email = "That doesn't look like an email address.";
+  }
+  return { values, errors };
+}
+
+/** Pull a street address out of a submitted form. */
+export function addressFromForm(form: FormData) {
+  const get = reader(form);
+  return {
+    line1: get("line1"),
+    line2: get("line2"),
+    city: get("city"),
+    state: get("state"),
+    zip: get("zip")
+  };
+}
+
+export type EnteredAddress = ReturnType<typeof addressFromForm>;
+
+export function missingAddressFields(a: EnteredAddress) {
+  return !a.line1 || !a.city || !a.state || !a.zip;
+}
+
+/** Whether any address field was filled in. */
+export function addressEntered(a: EnteredAddress) {
+  return Object.values(a).some(Boolean);
+}
+
+/** Home unless the form says Vacation. */
+export function homeTypeFromForm(form: FormData): HomeType {
+  return reader(form)("homeType") === "Vacation" ? "Vacation" : "Home";
+}
