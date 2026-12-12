@@ -105,8 +105,19 @@ export default function ConfirmEmail(props: ConfirmEmailProps) {
             >
               {kind === "reminder"
                 ? "A friendly reminder"
-                : "Season's Greetings!"}
+                : "Season's Greetings"}
             </Heading>
+            <Text
+              style={{
+                margin: "0 0 10px",
+                fontSize: "18px",
+                lineHeight: "24px",
+                fontStyle: "italic",
+                color: cream
+              }}
+            >
+              from {fromName}
+            </Text>
             <Text
               style={{
                 margin: 0,

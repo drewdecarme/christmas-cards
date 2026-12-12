@@ -920,6 +920,13 @@ table.data .send-col input:disabled {
   font-size: 1.9rem;
 }
 
+.festive-from {
+  margin-bottom: 8px;
+  color: var(--cream);
+  font-size: 1.15rem;
+  font-style: italic;
+}
+
 .festive-kicker {
   color: var(--gold);
   font-size: 0.8rem;

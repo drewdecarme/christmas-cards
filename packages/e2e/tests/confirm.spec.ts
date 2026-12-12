@@ -28,6 +28,12 @@ test.describe("household confirm page", () => {
     expect(res.status()).toBe(404);
   });
 
+  test("greets them from us, by the sender name", async ({ page }) => {
+    await visit(page, H.testers.id);
+    // EMAIL_FROM_NAME in the e2e environment (.dev.vars.e2e).
+    await expect(page.getByText("from The Card Testers")).toBeVisible();
+  });
+
   test("says when they've already answered this year", async ({ page }) => {
     await visit(page, H.confirmed.id);
     await expect(

@@ -55,8 +55,10 @@ async function findHousehold(
 }
 
 export async function loader({ params, context }: Route.LoaderArgs) {
+  const { env } = context.get(cloudflareContext);
   const h = await findHousehold(context, params.token);
   return {
+    fromName: env.EMAIL_FROM_NAME,
     cardName: h.cardName,
     address: mailingAddress(h.addresses) ?? null,
     hasEmail: Boolean(h.email),
@@ -187,7 +189,7 @@ export default function Confirm({
   loaderData,
   actionData
 }: Route.ComponentProps) {
-  const { cardName, address, hasEmail, hasPhone, alreadyResponded } =
+  const { fromName, cardName, address, hasEmail, hasPhone, alreadyResponded } =
     loaderData;
   const [params] = useSearchParams();
   const busy = useNavigation().state !== "idle";
@@ -195,7 +197,7 @@ export default function Confirm({
 
   if (actionData?.step === "done") {
     return (
-      <Festive>
+      <Festive fromName={fromName}>
         <h1>Thank you!</h1>
         {actionData.response === "Confirmed" ? (
           <p>We'll keep sending cards to the address we have.</p>
@@ -219,7 +221,7 @@ export default function Confirm({
         .join("|")
         .toLowerCase();
     return (
-      <Festive>
+      <Festive fromName={fromName}>
         <h1>Is this right?</h1>
         <p>
           {actionData.address.verification === "Unverified"
@@ -246,7 +248,7 @@ export default function Confirm({
   }
 
   return (
-    <Festive>
+    <Festive fromName={fromName}>
       <h1>Holiday card address check</h1>
       <p className="muted">For {cardName}</p>
       {alreadyResponded && (
@@ -345,7 +347,13 @@ const FLAKES = [
 ] as const;
 
 /** The festive frame around every step of the confirm page. */
-function Festive({ children }: { children: React.ReactNode }) {
+function Festive({
+  fromName,
+  children
+}: {
+  fromName: string;
+  children: React.ReactNode;
+}) {
   return (
     <div className="festive">
       <div className="snow" aria-hidden>
@@ -367,6 +375,7 @@ function Festive({ children }: { children: React.ReactNode }) {
         <header className="festive-header" aria-hidden>
           <span className="festive-tree">🎄</span>
           <span className="festive-greeting">Season's Greetings</span>
+          {fromName && <span className="festive-from">from {fromName}</span>}
           <span className="festive-kicker">
             ❄ {currentYear()} Holiday Cards ❄
           </span>

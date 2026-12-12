@@ -54,6 +54,14 @@ describe("renderConfirmEmail", () => {
     assert.match(html, /Drew &amp; Heather/);
   });
 
+  test("the header greets from the sender", async () => {
+    const { html } = await renderConfirmEmail(base);
+    assert.match(
+      html,
+      /Season(&#x27;|')s Greetings<\/h1>.*?>from <!-- -->Drew &amp; Heather</s
+    );
+  });
+
   test("without an address it says there isn't one", async () => {
     const { text, html } = await renderConfirmEmail({
       ...base,
