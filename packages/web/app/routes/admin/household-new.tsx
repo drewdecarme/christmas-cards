@@ -13,6 +13,7 @@ import { AddressFields } from "~/components/AddressFields";
 import { Section } from "~/components/admin";
 import { HouseholdFields } from "~/components/HouseholdFields";
 import { cloudflareContext, dbContext } from "~/lib/context";
+import { setFlash } from "~/lib/flash.server";
 import {
   addressEntered,
   addressFromForm,
@@ -39,6 +40,7 @@ export async function action({ request, context }: Route.ActionArgs) {
   if (Object.keys(errors).length) return data({ errors }, { status: 400 });
 
   let address;
+  let note: string | null = null;
   if (withAddress) {
     const checked = await checkAddress(
       env,
@@ -49,11 +51,16 @@ export async function action({ request, context }: Route.ActionArgs) {
       return data({ errors: { address: checked.error } }, { status: 400 });
     }
     address = { address: checked.address, homeType: homeTypeFromForm(form) };
+    note = checked.note;
   }
 
   const id = await createHousehold(db, values, address);
   // Open the new household, keeping the list's filter and search.
-  throw redirect(`/admin/households/${id}${new URL(request.url).search}`);
+  throw redirect(`/admin/households/${id}${new URL(request.url).search}`, {
+    headers: await setFlash(
+      note ? `Household added. ${note}` : "Household added."
+    )
+  });
 }
 
 export default function NewHousehold({ actionData }: Route.ComponentProps) {

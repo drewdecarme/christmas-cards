@@ -13,17 +13,10 @@ import {
   type SendDecision
 } from "@christmas-cards/db";
 
+import { decideAddress } from "./address-check";
+import { newConfirmToken } from "./confirm-token";
 import type { EnteredAddress, HouseholdValues } from "./household-form";
 import { verifyAddress, type VerifiedAddress } from "./smarty.server";
-
-/** A new random secret for a household's /confirm/:token link. */
-export function newConfirmToken() {
-  const bytes = crypto.getRandomValues(new Uint8Array(24));
-  return btoa(String.fromCharCode(...bytes))
-    .replace(/\+/g, "-")
-    .replace(/\//g, "_")
-    .replace(/=+$/, "");
-}
 
 /** The row for a new current address. */
 function addressRow(
@@ -59,34 +52,8 @@ export async function checkAddress(
   env: Env,
   entered: EnteredAddress,
   force: boolean
-): Promise<
-  { address: VerifiedAddress; note: string | null } | { error: string }
-> {
-  const result = await verifyAddress(env, entered);
-  if (result.status === "verified") {
-    return { address: result.address, note: null };
-  }
-  if (result.status === "unverified") {
-    return { address: result.address, note: result.message };
-  }
-  if (!force) {
-    return { error: `${result.message} Tick "save anyway" to keep it.` };
-  }
-  return {
-    address:
-      result.status === "needs_unit"
-        ? result.address
-        : {
-            ...entered,
-            state: entered.state.toUpperCase(),
-            line2: entered.line2 || null,
-            verification: "No Match",
-            dpvMatchCode: "N",
-            vacant: false,
-            noStat: false
-          },
-    note: "Saved with USPS warnings."
-  };
+) {
+  return decideAddress(await verifyAddress(env, entered), entered, force);
 }
 
 /**

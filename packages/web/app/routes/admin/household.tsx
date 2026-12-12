@@ -28,8 +28,10 @@ import {
   formatAddress,
   mailingAddress
 } from "~/lib/address";
+import { newConfirmToken } from "~/lib/confirm-token";
 import { cloudflareContext, dbContext } from "~/lib/context";
 import { confirmUrl } from "~/lib/email.server";
+import { takeFlash } from "~/lib/flash.server";
 import {
   addressFromForm,
   homeTypeFromForm,
@@ -38,7 +40,6 @@ import {
 } from "~/lib/household-form";
 import {
   checkAddress,
-  newConfirmToken,
   replaceAddress,
   upsertRequest
 } from "~/lib/households.server";
@@ -58,14 +59,19 @@ export async function loader({ params, request, context }: Route.LoaderArgs) {
     }
   });
   if (!household) throw data("Household not found", { status: 404 });
-  return {
-    household,
-    confirmLink: confirmUrl(
-      new URL(request.url).origin,
-      household.confirmToken
-    ),
-    year: currentYear()
-  };
+  const flash = await takeFlash(request);
+  return data(
+    {
+      household,
+      confirmLink: confirmUrl(
+        new URL(request.url).origin,
+        household.confirmToken
+      ),
+      year: currentYear(),
+      flash: flash.message
+    },
+    { headers: flash.headers }
+  );
 }
 
 export async function action({ params, request, context }: Route.ActionArgs) {
@@ -153,7 +159,9 @@ export default function HouseholdPage({
   loaderData,
   actionData
 }: Route.ComponentProps) {
-  const { household: h, confirmLink, year } = loaderData;
+  const { household: h, confirmLink, year, flash } = loaderData;
+  const toast =
+    (actionData && "ok" in actionData ? actionData.ok : null) ?? flash;
   const { search } = useLocation();
   const busy = useNavigation().state !== "idle";
   const sentThisYear = h.cardsSent.some((c) => c.year === year);
@@ -168,9 +176,7 @@ export default function HouseholdPage({
 
   return (
     <article className="detail">
-      {actionData && "ok" in actionData && actionData.ok && (
-        <Toast message={actionData.ok} />
-      )}
+      {toast && <Toast message={toast} />}
 
       <header className="detail-header">
         <Avatar id={h.id} name={h.cardName} />

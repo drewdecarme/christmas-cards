@@ -1,3 +1,4 @@
+import { eq, households } from "@christmas-cards/db";
 import type { Page } from "@playwright/test";
 
 import { expect, H, pane, test, token, year } from "./fixtures.ts";
@@ -123,6 +124,51 @@ test.describe("household page", () => {
     await expect(
       pane(page).getByText("USPS can't find this address").first()
     ).toBeVisible();
+  });
+
+  test("the server refuses a blank card name and a bad email", async ({
+    page,
+    db
+  }) => {
+    await open(page, H.testers.id);
+    const names = page.locator("form", { has: page.getByLabel("Card name") });
+    // Submit what the browser would refuse, to reach the server's checks.
+    await names.evaluate((f: HTMLFormElement) => {
+      f.noValidate = true;
+    });
+    await names.getByLabel("Card name").fill("");
+    // Passes the browser's email check but not the server's.
+    await names.getByLabel("Email", { exact: true }).fill("testers@example");
+    await page.getByRole("button", { name: "Save changes" }).click();
+
+    await expect(pane(page).getByText("Card name is required.")).toBeVisible();
+    await expect(
+      pane(page).getByText("That doesn't look like an email address.")
+    ).toBeVisible();
+    const saved = await db.query.households.findFirst({
+      where: eq(households.id, H.testers.id)
+    });
+    expect(saved).toMatchObject({
+      cardName: H.testers.name,
+      email: H.testers.email
+    });
+  });
+
+  test("when Smarty is down the address is saved unchecked, and says so", async ({
+    page
+  }) => {
+    await open(page, H.testers.id);
+    await fillAddress(page, {
+      line1: "1 Smarty Down Rd",
+      city: "Dover",
+      state: "DE",
+      zip: "19901"
+    });
+    await page.getByRole("button", { name: "Check and save address" }).click();
+    await toast(page, "We couldn't check this address right now.");
+    const current = section(page, "Mailing address");
+    await expect(current.getByText("1 Smarty Down Rd")).toBeVisible();
+    await expect(current.getByText("Not verified")).toBeVisible();
   });
 
   test("moves a second address to history", async ({ page }) => {

@@ -75,11 +75,18 @@ export function HouseholdFields({
         <div className="grid">
           <label>
             Status
-            <select name="status" defaultValue={defaults?.status ?? "Active"}>
+            <select
+              name="status"
+              defaultValue={defaults?.status ?? "Active"}
+              aria-invalid={errors.status ? true : undefined}
+            >
               {householdStatuses.map((s) => (
                 <option key={s}>{s}</option>
               ))}
             </select>
+            {errors.status && (
+              <span className="error small">{errors.status}</span>
+            )}
           </label>
           <label className="span-2">
             Notes

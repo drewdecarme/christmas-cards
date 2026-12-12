@@ -29,6 +29,19 @@ async function fillAddress(
 const submit = (page: Page) =>
   pane(page).getByRole("button", { name: "Add household" }).click();
 
+const toast = (page: Page, text: string) =>
+  expect(page.getByRole("status").filter({ hasText: text })).toHaveText(
+    new RegExp(`${text.replace(/[.?]/g, "\\$&")}$`)
+  );
+
+/** Let the form submit what the browser would refuse, to reach the server's checks. */
+const skipBrowserChecks = (page: Page) =>
+  pane(page)
+    .locator("form")
+    .evaluate((f: HTMLFormElement) => {
+      f.noValidate = true;
+    });
+
 test.describe("adding a household", () => {
   test("adds a household with a verified address", async ({ page, db }) => {
     await openForm(page);
@@ -48,6 +61,7 @@ test.describe("adding a household", () => {
 
     // Lands on the new household's page.
     await expect(page).toHaveURL(/\/admin\/households\/[\w-]{36}$/);
+    await toast(page, "Household added.");
     await expect(
       p.getByRole("heading", { name: "The Newcomers", exact: true })
     ).toBeVisible();
@@ -147,9 +161,148 @@ test.describe("adding a household", () => {
     await expect(
       p.getByRole("heading", { name: "The Lost Ones", exact: true })
     ).toBeVisible();
+    await toast(page, "Household added. Saved with USPS warnings.");
     await expect(
       p.getByText("USPS can't find this address").first()
     ).toBeVisible();
+  });
+
+  test("the added message shows once", async ({ page }) => {
+    await openForm(page);
+    await pane(page).getByLabel("Card name").fill("Just Once");
+    await submit(page);
+    await toast(page, "Household added.");
+
+    await page.reload();
+    await expect(
+      pane(page).getByRole("heading", { name: "Just Once", exact: true })
+    ).toBeVisible();
+    await expect(page.getByRole("status")).toHaveCount(0);
+  });
+
+  test("a building with units needs a unit number", async ({ page, db }) => {
+    await openForm(page);
+    const p = pane(page);
+    await p.getByLabel("Card name").fill("The Flatmates");
+    await fillAddress(page, {
+      line1: "1 Sunny Apartments",
+      city: "Dover",
+      state: "DE",
+      zip: "19901"
+    });
+    await submit(page);
+    await expect(p.getByText(/several units/)).toBeVisible();
+    expect(await db.$count(households)).toBe(fixtureCount);
+
+    await p.getByLabel(/Apartment, suite or unit/).fill("Apt 4B");
+    await submit(page);
+    await toast(page, "Household added.");
+    await expect(p.getByText("1 SUNNY APARTMENTS")).toBeVisible();
+    await expect(p.getByText("APT 4B")).toBeVisible();
+  });
+
+  test("a building with units can be saved anyway, flagged", async ({
+    page
+  }) => {
+    await openForm(page);
+    const p = pane(page);
+    await p.getByLabel("Card name").fill("Unit Unknown");
+    await fillAddress(page, {
+      line1: "1 Sunny Apartments",
+      city: "Dover",
+      state: "DE",
+      zip: "19901"
+    });
+    await p.getByLabel(/Save anyway/).check();
+    await submit(page);
+    await toast(page, "Household added. Saved with USPS warnings.");
+    await expect(p.getByText("Missing unit number").first()).toBeVisible();
+  });
+
+  test("when Smarty is down the address is saved unchecked, and says so", async ({
+    page,
+    db
+  }) => {
+    await openForm(page);
+    const p = pane(page);
+    await p.getByLabel("Card name").fill("Checked Later");
+    await fillAddress(page, {
+      line1: "1 Smarty Down Rd",
+      city: "Dover",
+      state: "de",
+      zip: "19901"
+    });
+    await submit(page);
+    await toast(
+      page,
+      "Household added. We couldn't check this address right now."
+    );
+    await expect(p.getByText("Not verified").first()).toBeVisible();
+
+    const saved = await db.query.households.findFirst({
+      where: eq(households.cardName, "Checked Later"),
+      with: { addresses: true }
+    });
+    expect(saved!.addresses).toMatchObject([
+      {
+        line1: "1 Smarty Down Rd",
+        state: "DE",
+        verification: "Unverified",
+        verifiedAt: null
+      }
+    ]);
+  });
+
+  test("saves a vacation address", async ({ page, db }) => {
+    await openForm(page);
+    const p = pane(page);
+    await p.getByLabel("Card name").fill("Snowbirds");
+    await fillAddress(page, {
+      line1: "2 Palm Way",
+      city: "Naples",
+      state: "FL",
+      zip: "34102"
+    });
+    await p.getByLabel("Type").selectOption("Vacation");
+    await submit(page);
+    await toast(page, "Household added.");
+    await expect(p.getByText(/^Vacation · Admin/)).toBeVisible();
+
+    const saved = await db.query.households.findFirst({
+      where: eq(households.cardName, "Snowbirds"),
+      with: { addresses: true }
+    });
+    expect(saved!.addresses).toMatchObject([
+      { homeType: "Vacation", isCurrent: true }
+    ]);
+  });
+
+  test("the server refuses a blank card name, a bad email and an unknown status", async ({
+    page,
+    db
+  }) => {
+    await openForm(page);
+    const p = pane(page);
+    await skipBrowserChecks(page);
+    // Passes the browser's email check but not the server's.
+    await p.getByLabel("Email").fill("nia@example");
+    await p.getByLabel("Status").evaluate((s) => {
+      if (s instanceof HTMLSelectElement) s.add(new Option("Deleted"));
+    });
+    await p.getByLabel("Status").selectOption("Deleted");
+    await submit(page);
+
+    await expect(p.getByText("Card name is required.")).toBeVisible();
+    await expect(
+      p.getByText("That doesn't look like an email address.")
+    ).toBeVisible();
+    await expect(p.getByText("Unknown status.")).toBeVisible();
+    await expect(p.getByLabel("Card name")).toHaveAttribute(
+      "aria-invalid",
+      "true"
+    );
+    await expect(p.getByLabel("Email")).toHaveValue("nia@example");
+    expect(await db.$count(households)).toBe(fixtureCount);
   });
 
   test("keeps the list's filter and closes back to it", async ({ page }) => {
