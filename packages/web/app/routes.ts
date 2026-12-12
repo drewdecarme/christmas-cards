@@ -12,6 +12,7 @@ export default [
     // The household list stays on screen; a selected household opens beside it.
     layout("routes/admin/households.tsx", [
       index("routes/admin/index.tsx"),
+      route("households/new", "routes/admin/household-new.tsx"),
       route("households/:id", "routes/admin/household.tsx")
     ]),
     route("send", "routes/admin/send.tsx"),

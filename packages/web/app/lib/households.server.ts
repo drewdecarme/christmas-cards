@@ -13,7 +13,107 @@ import {
   type SendDecision
 } from "@christmas-cards/db";
 
-import type { VerifiedAddress } from "./smarty.server";
+import type { EnteredAddress, HouseholdValues } from "./household-form";
+import { verifyAddress, type VerifiedAddress } from "./smarty.server";
+
+/** A new random secret for a household's /confirm/:token link. */
+export function newConfirmToken() {
+  const bytes = crypto.getRandomValues(new Uint8Array(24));
+  return btoa(String.fromCharCode(...bytes))
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/, "");
+}
+
+/** The row for a new current address. */
+function addressRow(
+  householdId: string,
+  address: VerifiedAddress,
+  homeType: HomeType,
+  source: AddressSource
+) {
+  return {
+    householdId,
+    line1: address.line1,
+    line2: address.line2 || null,
+    city: address.city,
+    state: address.state,
+    zip: address.zip,
+    homeType,
+    source,
+    isCurrent: true,
+    verification: address.verification,
+    dpvMatchCode: address.dpvMatchCode,
+    vacant: address.vacant,
+    noStat: address.noStat,
+    verifiedAt: address.verification === "Unverified" ? null : new Date()
+  };
+}
+
+/**
+ * Check an address an admin typed in with USPS (Smarty). Returns the address
+ * to save, with a note when USPS couldn't fully confirm it, or an error when
+ * it needs fixing and "save anyway" wasn't ticked.
+ */
+export async function checkAddress(
+  env: Env,
+  entered: EnteredAddress,
+  force: boolean
+): Promise<
+  { address: VerifiedAddress; note: string | null } | { error: string }
+> {
+  const result = await verifyAddress(env, entered);
+  if (result.status === "verified") {
+    return { address: result.address, note: null };
+  }
+  if (result.status === "unverified") {
+    return { address: result.address, note: result.message };
+  }
+  if (!force) {
+    return { error: `${result.message} Tick "save anyway" to keep it.` };
+  }
+  return {
+    address:
+      result.status === "needs_unit"
+        ? result.address
+        : {
+            ...entered,
+            state: entered.state.toUpperCase(),
+            line2: entered.line2 || null,
+            verification: "No Match",
+            dpvMatchCode: "N",
+            vacant: false,
+            noStat: false
+          },
+    note: "Saved with USPS warnings."
+  };
+}
+
+/**
+ * Add a household, with its first address if there is one, in one batch so
+ * a failed address insert leaves no household behind. Returns its id.
+ */
+export async function createHousehold(
+  db: Db,
+  values: HouseholdValues,
+  address?: { address: VerifiedAddress; homeType: HomeType }
+) {
+  const id = crypto.randomUUID();
+  const insert = db
+    .insert(households)
+    .values({ ...values, id, confirmToken: newConfirmToken() });
+  if (address) {
+    await db.batch([
+      insert,
+      db
+        .insert(addresses)
+        .values(addressRow(id, address.address, address.homeType, "Admin"))
+    ]);
+  } else {
+    await insert;
+  }
+  return id;
+}
 
 /**
  * Add a new current address and retire the household's previous current
@@ -28,22 +128,7 @@ export async function replaceAddress(
 ) {
   const [created] = await db
     .insert(addresses)
-    .values({
-      householdId,
-      line1: address.line1,
-      line2: address.line2 || null,
-      city: address.city,
-      state: address.state,
-      zip: address.zip,
-      homeType,
-      source,
-      isCurrent: true,
-      verification: address.verification,
-      dpvMatchCode: address.dpvMatchCode,
-      vacant: address.vacant,
-      noStat: address.noStat,
-      verifiedAt: address.verification === "Unverified" ? null : new Date()
-    })
+    .values(addressRow(householdId, address, homeType, source))
     .returning();
   await db
     .update(addresses)
@@ -107,22 +192,6 @@ export async function recordResponse(
         : {})
     })
     .where(eq(households.id, householdId));
-}
-
-/** Pull a street address out of a submitted form. */
-export function addressFromForm(form: FormData) {
-  const get = (k: string) => String(form.get(k) ?? "").trim();
-  return {
-    line1: get("line1"),
-    line2: get("line2"),
-    city: get("city"),
-    state: get("state"),
-    zip: get("zip")
-  };
-}
-
-export function missingAddressFields(a: ReturnType<typeof addressFromForm>) {
-  return !a.line1 || !a.city || !a.state || !a.zip;
 }
 
 /**

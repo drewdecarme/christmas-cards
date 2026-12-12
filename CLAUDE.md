@@ -6,6 +6,7 @@
 yarn dev                 # web app on http://localhost:5173 (admin at /admin)
 yarn typecheck           # all packages (generates wrangler types first)
 yarn lint && yarn format:check
+yarn test                # unit tests (node --test, packages/web/app/**/*.test.ts)
 yarn test:e2e            # Playwright: starts the app in its `e2e` env on :5199
 
 yarn db:migration <name> # drizzle-kit: write the next D1 migration from schema.ts changes

@@ -2,9 +2,12 @@ import type { AddressLike } from "~/lib/address";
 
 /** Street address inputs shared by the confirm page and the admin. */
 export function AddressFields({
-  defaults
+  defaults,
+  optional = false
 }: {
   defaults?: Partial<AddressLike> | null;
+  /** Leave the whole address blank allowed (the server checks it's complete if started). */
+  optional?: boolean;
 }) {
   return (
     <div className="address-fields">
@@ -12,7 +15,7 @@ export function AddressFields({
         Street address
         <input
           name="line1"
-          required
+          required={!optional}
           autoComplete="address-line1"
           defaultValue={defaults?.line1 ?? ""}
         />
@@ -31,7 +34,7 @@ export function AddressFields({
         City
         <input
           name="city"
-          required
+          required={!optional}
           autoComplete="address-level2"
           defaultValue={defaults?.city ?? ""}
         />
@@ -41,7 +44,7 @@ export function AddressFields({
           State
           <input
             name="state"
-            required
+            required={!optional}
             maxLength={2}
             size={3}
             autoComplete="address-level1"
@@ -52,7 +55,7 @@ export function AddressFields({
           ZIP
           <input
             name="zip"
-            required
+            required={!optional}
             inputMode="numeric"
             autoComplete="postal-code"
             defaultValue={defaults?.zip ?? ""}
