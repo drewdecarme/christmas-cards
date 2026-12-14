@@ -168,4 +168,95 @@ test.describe("household confirm page", () => {
     await page.getByRole("link", { name: "Start over" }).click();
     await expect(page.getByLabel("Street address")).toHaveValue("");
   });
+
+  test("they can correct their names and contact details", async ({ page }) => {
+    await visit(page, H.testers.id);
+    await page
+      .getByRole("link", { name: "Name or contact info changed?" })
+      .click();
+    await expect(page.getByLabel("Name on the envelope")).toHaveValue(
+      H.testers.name
+    );
+    await page.getByLabel("Name on the envelope").fill("");
+    await page.getByLabel("Email").fill("not an email");
+    // Skip the browser's own checks to reach the server's.
+    await page
+      .locator("form")
+      .evaluate((f) => f.setAttribute("novalidate", ""));
+    await page.getByRole("button", { name: "Save" }).click();
+    await expect(
+      page.getByText("Please tell us how to address your card.")
+    ).toBeVisible();
+    await expect(
+      page.getByText("That doesn't look like an email address.")
+    ).toBeVisible();
+
+    await page.getByLabel("Name on the envelope").fill("Pat & Sam Tester");
+    await page.getByLabel("Email").fill("pat@example.test");
+    await page.getByLabel("Partner's first name").fill("Sam");
+    await page.getByRole("button", { name: "Save" }).click();
+    await expect(page.getByText("We've updated your details")).toBeVisible();
+    await expect(page.getByText("For Pat & Sam Tester")).toBeVisible();
+
+    await page.goto(`/admin/households/${H.testers.id}`);
+    await expect(
+      pane(page).getByRole("textbox", { name: "Email" })
+    ).toHaveValue("pat@example.test");
+    await expect(
+      pane(page).getByText(
+        /They updated their card name, partner's first name, email/
+      )
+    ).toBeVisible();
+  });
+
+  test("they can opt out, and opt back in", async ({ page }) => {
+    await visit(page, H.testers.id);
+    await page.getByRole("link", { name: "Prefer not to get a card?" }).click();
+    await page.getByRole("link", { name: "Never mind" }).click();
+    await expect(
+      page.getByRole("button", { name: "Yes, that's right" })
+    ).toBeVisible();
+
+    await page.getByRole("link", { name: "Prefer not to get a card?" }).click();
+    await page
+      .getByRole("button", { name: "Yes, take us off your list" })
+      .click();
+    await expect(
+      page.getByText("We've taken you off our holiday card list")
+    ).toBeVisible();
+
+    await page.goto(`/admin/households/${H.testers.id}`);
+    await expect(
+      page.locator(".detail-header").getByText("Do not send", { exact: true })
+    ).toBeVisible();
+    await expect(pane(page).getByText("Opted out").first()).toBeVisible();
+
+    await visit(page, H.testers.id);
+    await expect(
+      page.getByRole("heading", { name: "You're off our card list" })
+    ).toBeVisible();
+    await page.getByRole("button", { name: "Keep sending us cards" }).click();
+    await expect(page.getByText("You're on our card list again")).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Yes, that's right" })
+    ).toBeVisible();
+
+    await page.goto(`/admin/households/${H.testers.id}`);
+    await expect(
+      page.locator(".detail-header").getByText("Active")
+    ).toBeVisible();
+  });
+
+  test("a Do Not Send we set isn't undone from the link", async ({ page }) => {
+    await visit(page, H.doNotSend.id);
+    await expect(
+      page.getByRole("heading", { name: "You're off our card list" })
+    ).toHaveCount(0);
+    await page.getByRole("button", { name: "Yes, that's right" }).click();
+
+    await page.goto(`/admin/households/${H.doNotSend.id}`);
+    await expect(
+      page.locator(".detail-header").getByText("Do not send", { exact: true })
+    ).toBeVisible();
+  });
 });

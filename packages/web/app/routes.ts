@@ -15,7 +15,9 @@ export default [
       route("households/new", "routes/admin/household-new.tsx"),
       route("households/:id", "routes/admin/household.tsx")
     ]),
+    route("overview", "routes/admin/overview.tsx"),
     route("send", "routes/admin/send.tsx"),
+    route("labels", "routes/admin/labels.tsx"),
     route("send-decisions", "routes/admin/send-decisions.ts"),
     route("export.csv", "routes/admin/export.ts")
   ])

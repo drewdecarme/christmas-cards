@@ -23,7 +23,22 @@ export const addressSources = [
   "ReturnedMail",
   "NCOA"
 ] as const;
-export const confirmationResponses = ["Confirmed", "Updated"] as const;
+/** OptedOut: the household asked to come off the card list. */
+export const confirmationResponses = [
+  "Confirmed",
+  "Updated",
+  "OptedOut"
+] as const;
+/** Household details a household can change from its confirm link. */
+export const householdDetailFields = [
+  "cardName",
+  "firstName",
+  "lastName",
+  "firstName2",
+  "lastName2",
+  "email",
+  "phone"
+] as const;
 /** Whether a household gets a card in a given year. */
 export const sendDecisionValues = ["Send", "Skip"] as const;
 export const emailKinds = ["request", "reminder"] as const;
@@ -37,6 +52,7 @@ export type ConfirmationResponse = (typeof confirmationResponses)[number];
 export type SendDecision = (typeof sendDecisionValues)[number];
 export type EmailKind = (typeof emailKinds)[number];
 export type EmailStatus = (typeof emailStatuses)[number];
+export type HouseholdDetailField = (typeof householdDetailFields)[number];
 
 const id = () =>
   text()
@@ -120,7 +136,9 @@ export const confirmationRequests = sqliteTable(
     sentAt: timestamp(),
     remindedAt: timestamp(),
     respondedAt: timestamp(),
-    response: text({ enum: confirmationResponses })
+    response: text({ enum: confirmationResponses }),
+    /** Details the household changed from its link this year, for review. */
+    changedFields: text({ mode: "json" }).$type<HouseholdDetailField[]>()
   },
   (t) => [
     uniqueIndex("confirmation_requests_household_year_idx").on(

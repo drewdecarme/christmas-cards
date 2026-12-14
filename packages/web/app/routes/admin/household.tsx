@@ -34,6 +34,7 @@ import { confirmUrl } from "~/lib/email.server";
 import { takeFlash } from "~/lib/flash.server";
 import {
   addressFromForm,
+  DETAIL_FIELD_NAMES,
   homeTypeFromForm,
   householdFromForm,
   missingAddressFields
@@ -226,7 +227,9 @@ export default function HouseholdPage({
           {thisYear?.response ? (
             <>
               <span className={`badge response-${thisYear.response}`}>
-                {thisYear.response}
+                {thisYear.response === "OptedOut"
+                  ? "Opted out"
+                  : thisYear.response}
               </span>{" "}
               <span className="muted small">
                 on {date(thisYear.respondedAt)}
@@ -242,6 +245,20 @@ export default function HouseholdPage({
             <span className="muted">Not asked yet this year.</span>
           )}
         </p>
+        {thisYear?.response === "OptedOut" && (
+          <p className="small muted">
+            They asked to come off the list, so their status is Do not send.
+          </p>
+        )}
+        {thisYear?.changedFields?.length ? (
+          <p className="small">
+            They updated their{" "}
+            {thisYear.changedFields
+              .map((f) => DETAIL_FIELD_NAMES[f])
+              .join(", ")}{" "}
+            from their link.
+          </p>
+        ) : null}
         <input
           readOnly
           value={confirmLink}
@@ -381,7 +398,11 @@ export default function HouseholdPage({
                   <td>{date(r.sentAt)}</td>
                   <td>{date(r.remindedAt)}</td>
                   <td>{date(r.respondedAt)}</td>
-                  <td>{r.response ?? "—"}</td>
+                  <td>
+                    {r.response === "OptedOut"
+                      ? "Opted out"
+                      : (r.response ?? "—")}
+                  </td>
                 </tr>
               ))}
             </tbody>
