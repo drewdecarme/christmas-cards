@@ -23,14 +23,20 @@ export default function AdminLayout() {
         </div>
         <p className="nav-label">Holiday cards</p>
         <nav>
+          <NavLink to="/admin/overview">
+            <span className="nav-icon">◔</span> Overview
+          </NavLink>
           <Link to="/admin" className={onHouseholds ? "active" : undefined}>
             <span className="nav-icon">☰</span> Households
           </Link>
           <NavLink to="/admin/send">
             <span className="nav-icon">➤</span> Send emails
           </NavLink>
+          <NavLink to="/admin/labels">
+            <span className="nav-icon">▦</span> Print labels
+          </NavLink>
           <a href="/admin/export.csv" download>
-            <span className="nav-icon">⤓</span> Export labels
+            <span className="nav-icon">⤓</span> Labels CSV
           </a>
         </nav>
       </aside>

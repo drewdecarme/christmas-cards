@@ -16,8 +16,19 @@ import {
   type AddressLike
 } from "~/lib/address";
 import { cloudflareContext, dbContext } from "~/lib/context";
-import { addressFromForm, missingAddressFields } from "~/lib/household-form";
-import { recordResponse, replaceAddress } from "~/lib/households.server";
+import {
+  addressFromForm,
+  detailsFromForm,
+  missingAddressFields,
+  type HouseholdDetails
+} from "~/lib/household-form";
+import {
+  optBackIn,
+  optOut,
+  recordResponse,
+  replaceAddress,
+  updateHouseholdDetails
+} from "~/lib/households.server";
 import { greetingTitle, shareMeta } from "~/lib/share-meta";
 import { verifyAddress, type VerifiedAddress } from "~/lib/smarty.server";
 
@@ -40,7 +51,17 @@ async function findHousehold(
   const db = context.get(dbContext);
   const household = await db.query.households.findFirst({
     where: eq(households.confirmToken, token),
-    columns: { id: true, cardName: true, email: true, phone: true },
+    columns: {
+      id: true,
+      cardName: true,
+      firstName: true,
+      lastName: true,
+      firstName2: true,
+      lastName2: true,
+      email: true,
+      phone: true,
+      status: true
+    },
     with: {
       addresses: {
         where: eq(addresses.isCurrent, true),
@@ -55,7 +76,7 @@ async function findHousehold(
       },
       requests: {
         where: eq(confirmationRequests.year, currentYear()),
-        columns: { respondedAt: true }
+        columns: { respondedAt: true, response: true }
       }
     }
   });
@@ -66,18 +87,39 @@ async function findHousehold(
 export async function loader({ params, context }: Route.LoaderArgs) {
   const { env } = context.get(cloudflareContext);
   const h = await findHousehold(context, params.token);
+  const details: HouseholdDetails = {
+    cardName: h.cardName,
+    firstName: h.firstName,
+    lastName: h.lastName,
+    firstName2: h.firstName2,
+    lastName2: h.lastName2,
+    email: h.email,
+    phone: h.phone
+  };
   return {
     fromName: env.EMAIL_FROM_NAME,
     cardName: h.cardName,
+    details,
     address: mailingAddress(h.addresses) ?? null,
     hasEmail: Boolean(h.email),
     hasPhone: Boolean(h.phone),
-    alreadyResponded: Boolean(h.requests[0]?.respondedAt)
+    alreadyResponded: Boolean(h.requests[0]?.respondedAt),
+    // Only an opt-out made from this link this year; a Do Not Send set by us
+    // isn't shown to the household.
+    optedOut: h.status === "DoNotSend" && h.requests[0]?.response === "OptedOut"
   };
 }
 
 type ActionResult =
   | { step: "done"; response: "Confirmed" | "Updated"; address?: AddressLike }
+  | { step: "details-saved"; changed: number }
+  | {
+      step: "details-error";
+      values: HouseholdDetails;
+      errors: Partial<Record<keyof HouseholdDetails, string>>;
+    }
+  | { step: "opted-out" }
+  | { step: "opted-in" }
   | { step: "review"; address: VerifiedAddress; entered: AddressLike }
   | {
       step: "fix";
@@ -101,6 +143,36 @@ export async function action({
     phone: String(form.get("phone") ?? "").trim() || undefined
   };
   const year = currentYear();
+
+  if (intent === "details") {
+    const { values, errors } = detailsFromForm(form);
+    if (Object.keys(errors).length) {
+      return { step: "details-error", values, errors };
+    }
+    const changed = await updateHouseholdDetails(
+      db,
+      household.id,
+      year,
+      values
+    );
+    return { step: "details-saved", changed: changed.length };
+  }
+
+  if (intent === "opt-out") {
+    await optOut(db, household.id, year);
+    return { step: "opted-out" };
+  }
+
+  if (intent === "opt-in") {
+    // Only undoes the household's own opt-out, never one we set.
+    if (
+      household.status === "DoNotSend" &&
+      household.requests[0]?.response === "OptedOut"
+    ) {
+      await optBackIn(db, household.id, year);
+    }
+    return { step: "opted-in" };
+  }
 
   if (intent === "confirm") {
     await recordResponse(db, household.id, year, "Confirmed", contact);
@@ -198,11 +270,85 @@ export default function Confirm({
   loaderData,
   actionData
 }: Route.ComponentProps) {
-  const { fromName, cardName, address, hasEmail, hasPhone, alreadyResponded } =
-    loaderData;
+  const {
+    fromName,
+    cardName,
+    details,
+    address,
+    hasEmail,
+    hasPhone,
+    alreadyResponded,
+    optedOut
+  } = loaderData;
   const [params] = useSearchParams();
   const busy = useNavigation().state !== "idle";
   const updating = params.has("update") || !address;
+
+  if (actionData?.step === "opted-out") {
+    return (
+      <Festive fromName={fromName}>
+        <h1>Got it</h1>
+        <p>
+          We've taken you off our holiday card list. Thanks for letting us know,
+          and happy holidays!
+        </p>
+      </Festive>
+    );
+  }
+
+  if (optedOut && actionData?.step !== "opted-in") {
+    return (
+      <Festive fromName={fromName}>
+        <h1>You're off our card list</h1>
+        <p className="muted">For {cardName}</p>
+        <p>You asked us not to send you a holiday card. Changed your mind?</p>
+        <Form method="post" action="." className="stack">
+          <div className="actions">
+            <button name="intent" value="opt-in" disabled={busy}>
+              Keep sending us cards
+            </button>
+          </div>
+        </Form>
+      </Festive>
+    );
+  }
+
+  if (params.has("opt-out")) {
+    return (
+      <Festive fromName={fromName}>
+        <h1>No card this year?</h1>
+        <p className="muted">For {cardName}</p>
+        <p>
+          We'll take you off our holiday card list and stop asking for your
+          address. You can change your mind from this same link.
+        </p>
+        <Form method="post" action="." className="stack">
+          <div className="actions">
+            <button name="intent" value="opt-out" disabled={busy}>
+              Yes, take us off your list
+            </button>
+            <Link to="." className="button secondary">
+              Never mind
+            </Link>
+          </div>
+        </Form>
+      </Festive>
+    );
+  }
+
+  if (params.has("details") || actionData?.step === "details-error") {
+    const values =
+      actionData?.step === "details-error" ? actionData.values : details;
+    const errors =
+      actionData?.step === "details-error" ? actionData.errors : {};
+    return (
+      <Festive fromName={fromName}>
+        <h1>Your details</h1>
+        <p>Let us know if your name or contact info has changed.</p>
+        <DetailsForm values={values} errors={errors} busy={busy} />
+      </Festive>
+    );
+  }
 
   if (actionData?.step === "done") {
     return (
@@ -216,6 +362,9 @@ export default function Confirm({
             <Address address={actionData.address!} />
           </>
         )}
+        <p className="small">
+          <Link to="?details">Name or contact info changed too?</Link>
+        </p>
       </Festive>
     );
   }
@@ -260,7 +409,19 @@ export default function Confirm({
     <Festive fromName={fromName}>
       <h1>Holiday card address check</h1>
       <p className="muted">For {cardName}</p>
-      {alreadyResponded && (
+      {actionData?.step === "details-saved" && (
+        <p className="note" role="status">
+          {actionData.changed
+            ? "Thanks! We've updated your details."
+            : "Thanks! Nothing needed changing."}
+        </p>
+      )}
+      {actionData?.step === "opted-in" && (
+        <p className="note" role="status">
+          Welcome back! You're on our card list again.
+        </p>
+      )}
+      {alreadyResponded && actionData?.step !== "opted-in" && (
         <p className="note">
           You've already confirmed this year. Thanks! You can still update it
           below.
@@ -284,6 +445,7 @@ export default function Confirm({
               </Link>
             </div>
           </Form>
+          <MoreOptions />
         </>
       ) : (
         <>
@@ -323,9 +485,85 @@ export default function Confirm({
               )}
             </div>
           </Form>
+          {!address && <MoreOptions />}
         </>
       )}
     </Festive>
+  );
+}
+
+/** The less common answers, under the main question. */
+function MoreOptions() {
+  return (
+    <p className="more-options small">
+      <Link to="?details">Name or contact info changed?</Link>
+      <Link to="?opt-out">Prefer not to get a card?</Link>
+    </p>
+  );
+}
+
+const DETAIL_LABELS: Record<keyof HouseholdDetails, string> = {
+  cardName: "Name on the envelope",
+  firstName: "First name",
+  lastName: "Last name",
+  firstName2: "Partner's first name",
+  lastName2: "Partner's last name",
+  email: "Email",
+  phone: "Phone"
+};
+
+/** The household's names and contact details, all editable. */
+function DetailsForm({
+  values,
+  errors,
+  busy
+}: {
+  values: HouseholdDetails;
+  errors: Partial<Record<keyof HouseholdDetails, string>>;
+  busy: boolean;
+}) {
+  const field = (
+    name: keyof HouseholdDetails,
+    props: React.InputHTMLAttributes<HTMLInputElement> = {}
+  ) => (
+    <label key={name}>
+      {DETAIL_LABELS[name]}
+      <input
+        name={name}
+        defaultValue={values[name] ?? ""}
+        aria-invalid={errors[name] ? true : undefined}
+        {...props}
+      />
+      {errors[name] && (
+        <span className="error small" role="alert">
+          {errors[name]}
+        </span>
+      )}
+    </label>
+  );
+  return (
+    <Form method="post" action="." className="stack">
+      {field("cardName", { required: true })}
+      <p className="small muted">
+        Exactly as you'd like it on the envelope, e.g. "The Smith Family".
+      </p>
+      <div className="details-grid">
+        {field("firstName", { autoComplete: "given-name" })}
+        {field("lastName", { autoComplete: "family-name" })}
+        {field("firstName2")}
+        {field("lastName2")}
+        {field("email", { type: "email", autoComplete: "email" })}
+        {field("phone", { type: "tel", autoComplete: "tel" })}
+      </div>
+      <div className="actions">
+        <button name="intent" value="details" disabled={busy}>
+          Save
+        </button>
+        <Link to="." className="button secondary">
+          Cancel
+        </Link>
+      </div>
+    </Form>
   );
 }
 

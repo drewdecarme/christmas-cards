@@ -6,11 +6,14 @@ review changes and export mailing labels.
 
 - **Households** get a private link (`/confirm/<token>`) that shows only their
   own address. They tap "Yes, that's right" or enter a new address, which is
-  checked against USPS data with Smarty before it's saved.
-- **Admin** (`/admin`, behind Cloudflare Access): filter households (not
-  confirmed this year, USPS flags, missing email, needs address, missing last
-  name), edit details, see address history, send the yearly emails and
-  reminders, export a labels CSV.
+  checked against USPS data with Smarty before it's saved. From the same link
+  they can correct their names, email and phone, or ask to come off the list
+  (and change their mind later).
+- **Admin** (`/admin`, behind Cloudflare Access): a yearly overview, filter
+  households (not confirmed this year, USPS flags, missing email, needs
+  address, missing last name), edit details, see address history and what
+  households changed, send the yearly emails and reminders, print Avery 8163
+  label sheets or export a labels CSV.
 
 ## Stack
 

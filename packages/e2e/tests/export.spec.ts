@@ -55,7 +55,7 @@ test.describe("labels export", () => {
   test("the sidebar link downloads the file", async ({ page }) => {
     await page.goto("/admin");
     const download = page.waitForEvent("download");
-    await page.getByRole("link", { name: /Export labels/ }).click();
+    await page.getByRole("link", { name: /Labels CSV/ }).click();
     expect((await download).suggestedFilename()).toBe(
       `holiday-card-labels-${year}.csv`
     );

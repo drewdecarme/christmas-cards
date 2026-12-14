@@ -10,12 +10,17 @@ import {
   type ConfirmationResponse,
   type Db,
   type HomeType,
+  type HouseholdDetailField,
   type SendDecision
 } from "@christmas-cards/db";
 
 import { decideAddress } from "./address-check";
 import { newConfirmToken } from "./confirm-token";
-import type { EnteredAddress, HouseholdValues } from "./household-form";
+import type {
+  EnteredAddress,
+  HouseholdDetails,
+  HouseholdValues
+} from "./household-form";
 import { verifyAddress, type VerifiedAddress } from "./smarty.server";
 
 /** The row for a new current address. */
@@ -119,8 +124,9 @@ export async function upsertRequest(
   values: Partial<{
     sentAt: Date;
     remindedAt: Date;
-    respondedAt: Date;
-    response: ConfirmationResponse;
+    respondedAt: Date | null;
+    response: ConfirmationResponse | null;
+    changedFields: HouseholdDetailField[];
   }>
 ) {
   await db
@@ -130,6 +136,28 @@ export async function upsertRequest(
       target: [confirmationRequests.householdId, confirmationRequests.year],
       set: values
     });
+}
+
+/**
+ * Add fields to this year's list of details the household changed, so the
+ * admin can review them.
+ */
+async function noteChangedFields(
+  db: Db,
+  householdId: string,
+  year: number,
+  fields: HouseholdDetailField[]
+) {
+  if (!fields.length) return;
+  const request = await db.query.confirmationRequests.findFirst({
+    where: and(
+      eq(confirmationRequests.householdId, householdId),
+      eq(confirmationRequests.year, year)
+    ),
+    columns: { changedFields: true }
+  });
+  const merged = [...new Set([...(request?.changedFields ?? []), ...fields])];
+  await upsertRequest(db, householdId, year, { changedFields: merged });
 }
 
 /** Record that a household answered this year's confirmation request. */
@@ -158,6 +186,65 @@ export async function recordResponse(
         ? { status: "Active" as const }
         : {})
     })
+    .where(eq(households.id, householdId));
+  await noteChangedFields(
+    db,
+    householdId,
+    year,
+    (["email", "phone"] as const).filter((k) => contact[k])
+  );
+}
+
+/**
+ * Save the names and contact details a household entered from its link.
+ * Returns the fields that actually changed.
+ */
+export async function updateHouseholdDetails(
+  db: Db,
+  householdId: string,
+  year: number,
+  details: HouseholdDetails
+) {
+  const current = await db.query.households.findFirst({
+    where: eq(households.id, householdId)
+  });
+  if (!current) return [];
+  const changed = (Object.keys(details) as (keyof HouseholdDetails)[]).filter(
+    (k) => (current[k] ?? null) !== details[k]
+  );
+  if (!changed.length) return [];
+  await db
+    .update(households)
+    .set(Object.fromEntries(changed.map((k) => [k, details[k]])))
+    .where(eq(households.id, householdId));
+  await noteChangedFields(db, householdId, year, changed);
+  return changed;
+}
+
+/** The household asked to come off the card list from its link. */
+export async function optOut(db: Db, householdId: string, year: number) {
+  await upsertRequest(db, householdId, year, {
+    respondedAt: new Date(),
+    response: "OptedOut"
+  });
+  await db
+    .update(households)
+    .set({ status: "DoNotSend" })
+    .where(eq(households.id, householdId));
+}
+
+/**
+ * The household changed its mind after opting out this year: back on the
+ * list, and this year's request is unanswered again.
+ */
+export async function optBackIn(db: Db, householdId: string, year: number) {
+  await upsertRequest(db, householdId, year, {
+    respondedAt: null,
+    response: null
+  });
+  await db
+    .update(households)
+    .set({ status: "Active" })
     .where(eq(households.id, householdId));
 }
 

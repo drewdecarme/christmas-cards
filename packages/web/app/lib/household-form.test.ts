@@ -4,6 +4,7 @@ import { describe, test } from "node:test";
 import {
   addressEntered,
   addressFromForm,
+  detailsFromForm,
   homeTypeFromForm,
   householdFromForm,
   missingAddressFields
@@ -122,5 +123,38 @@ describe("addresses", () => {
     assert.equal(homeTypeFromForm(form({})), "Home");
     assert.equal(homeTypeFromForm(form({ homeType: "Other" })), "Home");
     assert.equal(homeTypeFromForm(form({ homeType: "Vacation" })), "Vacation");
+  });
+});
+
+describe("detailsFromForm", () => {
+  test("keeps only the household's own details, blanks as null", () => {
+    const { values, errors } = detailsFromForm(
+      form({
+        cardName: " Pat & Sam Smith ",
+        firstName: "Pat",
+        lastName: "Smith",
+        firstName2: "",
+        email: "",
+        phone: " 302-555-0100 ",
+        status: "Active",
+        notes: "sneaky"
+      })
+    );
+    assert.deepEqual(errors, {});
+    assert.deepEqual(values, {
+      cardName: "Pat & Sam Smith",
+      firstName: "Pat",
+      lastName: "Smith",
+      firstName2: null,
+      lastName2: null,
+      email: null,
+      phone: "302-555-0100"
+    });
+  });
+
+  test("needs a card name and a valid email", () => {
+    const { errors } = detailsFromForm(form({ cardName: " ", email: "nope" }));
+    assert.ok(errors.cardName);
+    assert.ok(errors.email);
   });
 });
