@@ -1,0 +1,1 @@
+ALTER TABLE `confirmation_requests` ADD `changed_fields` text;
