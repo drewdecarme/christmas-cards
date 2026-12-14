@@ -18,11 +18,20 @@ import {
 import { cloudflareContext, dbContext } from "~/lib/context";
 import { addressFromForm, missingAddressFields } from "~/lib/household-form";
 import { recordResponse, replaceAddress } from "~/lib/households.server";
+import { greetingTitle, shareMeta } from "~/lib/share-meta";
 import { verifyAddress, type VerifiedAddress } from "~/lib/smarty.server";
 
-export const meta: Route.MetaFunction = () => [
-  { title: "Confirm your address" }
-];
+// The root's share card, with the page's own path. Household details stay out:
+// link previews are fetched by the messaging app's servers.
+export const meta: Route.MetaFunction = ({ matches, location }) => {
+  const root = matches[0].loaderData;
+  if (!root) return [{ title: "Confirm your address" }];
+  return shareMeta({
+    origin: root.origin,
+    path: location.pathname,
+    title: greetingTitle(root.fromName)
+  });
+};
 
 async function findHousehold(
   context: Route.LoaderArgs["context"],

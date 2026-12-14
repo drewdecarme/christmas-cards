@@ -8,9 +8,23 @@ import {
 } from "react-router";
 
 import type { Route } from "./+types/root";
+import { cloudflareContext } from "./lib/context";
+import { greetingTitle, shareMeta } from "./lib/share-meta";
 import "./styles.css";
 
-export const meta: Route.MetaFunction = () => [{ title: "Christmas Cards" }];
+export function loader({ request, context }: Route.LoaderArgs) {
+  const { env } = context.get(cloudflareContext);
+  return { origin: new URL(request.url).origin, fromName: env.EMAIL_FROM_NAME };
+}
+
+export const meta: Route.MetaFunction = ({ loaderData, location }) =>
+  loaderData
+    ? shareMeta({
+        origin: loaderData.origin,
+        path: location.pathname,
+        title: greetingTitle(loaderData.fromName)
+      })
+    : [{ title: "Christmas Cards" }];
 
 export function Layout({ children }: { children: React.ReactNode }) {
   return (
@@ -19,6 +33,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <meta name="robots" content="noindex, nofollow" />
+        <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
         <Meta />
         <Links />
       </head>
