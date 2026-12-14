@@ -34,6 +34,30 @@ test.describe("household confirm page", () => {
     await expect(page.getByText("from The Card Testers")).toBeVisible();
   });
 
+  test("unfurls as a share card without household details", async ({
+    page,
+    request
+  }) => {
+    await visit(page, H.testers.id);
+    const meta = (key: string) =>
+      page
+        .locator(`meta[property="${key}"], meta[name="${key}"]`)
+        .getAttribute("content");
+
+    expect(await meta("og:title")).toBe(
+      "Season's Greetings from The Card Testers"
+    );
+    expect(await meta("twitter:card")).toBe("summary_large_image");
+    const image = await meta("og:image");
+    expect(image).toMatch(/^http:\/\/[^/]+\/og-image\.png$/);
+    const res = await request.get(image!);
+    expect(res.status()).toBe(200);
+    expect(res.headers()["content-type"]).toContain("image/png");
+
+    const head = await page.locator("head").innerHTML();
+    expect(head).not.toContain(H.testers.name);
+  });
+
   test("says when they've already answered this year", async ({ page }) => {
     await visit(page, H.confirmed.id);
     await expect(
