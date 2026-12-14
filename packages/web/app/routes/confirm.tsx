@@ -9,6 +9,7 @@ import { data, Form, Link, useNavigation, useSearchParams } from "react-router";
 import type { Route } from "./+types/confirm";
 
 import { AddressFields, HiddenAddress } from "~/components/AddressFields";
+import { Festive } from "~/components/Festive";
 import {
   currentYear,
   formatAddress,
@@ -574,65 +575,5 @@ function Address({ address }: { address: AddressLike }) {
         <div key={line}>{line}</div>
       ))}
     </address>
-  );
-}
-
-/** Snowflakes for the background: fixed positions, so server and browser agree. */
-const FLAKES = [
-  [4, 0, 11, "❄"],
-  [12, 6, 14, "❅"],
-  [21, 2, 9, "❆"],
-  [30, 9, 13, "❄"],
-  [38, 4, 10, "❅"],
-  [47, 11, 15, "❆"],
-  [55, 1, 12, "❄"],
-  [63, 7, 9, "❅"],
-  [71, 3, 14, "❆"],
-  [79, 10, 11, "❄"],
-  [87, 5, 13, "❅"],
-  [95, 8, 10, "❆"]
-] as const;
-
-/** The festive frame around every step of the confirm page. */
-function Festive({
-  fromName,
-  children
-}: {
-  fromName: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className="festive">
-      <div className="snow" aria-hidden>
-        {FLAKES.map(([left, delay, duration, flake], i) => (
-          <span
-            key={i}
-            style={{
-              left: `${left}%`,
-              animationDelay: `-${delay}s`,
-              animationDuration: `${duration}s`
-            }}
-          >
-            {flake}
-          </span>
-        ))}
-      </div>
-      <main className="festive-card">
-        <div className="candy-cane" aria-hidden />
-        <header className="festive-header" aria-hidden>
-          <span className="festive-tree">🎄</span>
-          <span className="festive-greeting">Season's Greetings</span>
-          {fromName && <span className="festive-from">from {fromName}</span>}
-          <span className="festive-kicker">
-            ❄ {currentYear()} Holiday Cards ❄
-          </span>
-        </header>
-        <div className="festive-body">{children}</div>
-        <footer className="festive-footer" aria-hidden>
-          🎄 ❄ 🎁 ❄ 🎄
-        </footer>
-        <div className="candy-cane" aria-hidden />
-      </main>
-    </div>
   );
 }
