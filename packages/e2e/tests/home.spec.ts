@@ -20,7 +20,7 @@ const SENT = /a fresh link is on its way/;
 
 async function requestLink(page: Page, email: string) {
   await page.goto("/");
-  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Email", { exact: true }).fill(email);
   await page.getByRole("button", { name: "Send me a new link" }).click();
 }
 
@@ -119,7 +119,7 @@ test.describe("home page", () => {
 
   test("asks again when the address isn't one", async ({ page, db }) => {
     await page.goto("/");
-    await page.getByLabel("Email").fill("not an email");
+    await page.getByLabel("Email", { exact: true }).fill("not an email");
     // Skip the browser's own check to reach the server's.
     await page
       .locator("form")
