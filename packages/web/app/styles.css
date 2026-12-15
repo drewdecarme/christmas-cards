@@ -826,7 +826,7 @@ table.data .send-col input:disabled {
   cursor: not-allowed;
 }
 
-/* Confirm page: the household-facing page, dressed for Christmas to match
+/* Home and confirm pages: the household-facing pages, dressed for Christmas to match
    the confirm email (packages/email). Scoped to .festive. */
 
 .festive {
@@ -1035,6 +1035,41 @@ table.data .send-col input:disabled {
   .festive-greeting {
     font-size: 1.5rem;
   }
+}
+
+.festive-body h2 {
+  color: var(--green);
+  font-size: 1.2rem;
+}
+
+.festive .resend {
+  margin-top: 28px;
+  padding-top: 4px;
+  border-top: 2px dashed #efe7d8;
+}
+
+.festive .resend-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.festive-below {
+  position: relative;
+  margin-top: 20px;
+  text-align: center;
+  font-size: 0.9rem;
+}
+
+.festive-below a {
+  color: var(--cream);
+  opacity: 0.75;
+  text-decoration: none;
+}
+
+.festive-below a:hover {
+  opacity: 1;
+  text-decoration: underline;
 }
 
 .festive .more-options {
